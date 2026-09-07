@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# Audio files are not stored in this repository (large binaries) — add them locally.
+*.opus
+*.mp3
+*.ogg
+*.m4a
+*.wav
+*.aac
+*.flac
+
+# Local environment values (never commit private data).
+.env
+.env.local

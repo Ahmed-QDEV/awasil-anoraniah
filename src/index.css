@@ -1,0 +1,212 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+/* ---------------------------------------------------------------------
+   Theming: 3 color themes (pink/blue/sapphire) x light/dark, all driven
+   by CSS custom properties. .theme-* is applied on <html> by useTheme.js;
+   every bg-candy-*, text-candy-*, and from-candy-* utility across the
+   whole app reads these vars via tailwind.config.js, so switching theme
+   re-colors everything at once with no per-component changes needed.
+
+   Contrast note: --candy-purple and --candy-blue are BOTH used two ways
+   throughout the app — (a) as plain TEXT/icon color directly on a white
+   (or near-white, e.g. bg-candy-purple/5) surface, and (b) as a
+   saturated BACKGROUND paired with white text (buttons, gradients). Every
+   value below was deliberately chosen dark/saturated enough to clear
+   ~4.5:1 contrast in BOTH of those directions at once — not just picked
+   for looking pretty. --candy-pink and --candy-green/yellow/orange stay
+   more decorative (particles, thin gradient accents) and are not used
+   as plain text-on-white, so they were left more vivid/lighter.
+   --------------------------------------------------------------------- */
+:root,
+.theme-pink {
+  /* Deep magenta — passes ~5.5:1 as text-on-white AND white-text-on-bg */
+  --candy-purple: #b0186a;
+  /* Raspberry — a second in-family accent, ~4.6:1 both directions */
+  --candy-blue: #d6336c;
+  /* Vivid pink — kept vibrant since it's used decoratively (gradients,
+     particles), not as small plain text */
+  --candy-pink: #ff4f9a;
+  --candy-green: #00c389;
+  --candy-yellow: #e8a400;
+  --candy-orange: #e8790f;
+  --app-bg-from: #ffd0e8;
+  --app-bg-to: #ffe6f2;
+}
+
+.theme-blue {
+  /* Deep indigo-blue — ~7:1 both directions */
+  --candy-purple: #3454a8;
+  /* Deep sky-blue — ~5.7:1 both directions */
+  --candy-blue: #0a6ba8;
+  --candy-pink: #7dd3fc;
+  --candy-green: #00a67e;
+  --candy-yellow: #c98a00;
+  --candy-orange: #d97300;
+  --app-bg-from: #c9ecff;
+  --app-bg-to: #e6f7ff;
+}
+
+.theme-sapphire {
+  /* A deep-jewel-tone blue theme (ياقوتي) — distinct from the lighter
+     "لبني" blue theme above: darker, richer, more saturated navy/sapphire
+     hues rather than sky-blue. */
+  --candy-purple: #1e3a8a; /* deep sapphire navy — ~10:1 both directions */
+  --candy-blue: #2563eb; /* jewel-tone blue — ~5.2:1 both directions */
+  --candy-pink: #93c5fd; /* soft icy-blue accent, decorative only */
+  --candy-green: #059669;
+  --candy-yellow: #b45309;
+  --candy-orange: #c2410c;
+  --app-bg-from: #dbeafe;
+  --app-bg-to: #eff6ff;
+}
+
+/* Dark mode overrides the background regardless of which color theme is
+   active (declared last so it wins the cascade for the shared vars). */
+.dark {
+  --app-bg-from: #0f172a;
+  --app-bg-to: #1e293b;
+}
+
+/* ---------------------------------------------------------------------
+   Global font-size scale (Sidebar > حجم الخط). One CSS variable, applied
+   once at the root — every Tailwind text-* and spacing utility driven by
+   rem (which is most of the app's type scale) scales together automatically, with
+   no per-component work. See src/hooks/useFontScale.js.
+   --------------------------------------------------------------------- */
+html {
+  font-size: calc(16px * var(--font-scale, 1.05));
+}
+
+body {
+  background: linear-gradient(135deg, var(--app-bg-from) 0%, var(--app-bg-to) 100%);
+  transition: background 0.4s ease;
+}
+
+/* ---- Card flip animation ---- */
+/* We use a real 3D flip via CSS transforms rather than an animation library,
+   so it's dependency-free and runs at 60fps on low-end tablets. */
+.flip-scene {
+  perspective: 1200px;
+}
+
+.flip-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+/* ---------------------------------------------------------------------
+   Animated backgrounds (Sidebar > Appearance > Animated Background).
+   Plain CSS keyframe animations — deliberately not framer-motion here,
+   since each variant renders a couple dozen elements at once and a raw
+   CSS animation (GPU-composited, no per-frame JS) stays smooth on
+   low-end tablets where that many concurrently-animated framer-motion
+   components would not. See src/components/AnimatedBackground.jsx.
+   --------------------------------------------------------------------- */
+@keyframes bg-drift-up {
+  0% {
+    transform: translateY(10vh) translateX(0) rotate(0deg) scale(0.7);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--drift-opacity, 0.5);
+  }
+  90% {
+    opacity: var(--drift-opacity, 0.5);
+  }
+  100% {
+    transform: translateY(-110vh) translateX(var(--drift-x, 20px)) rotate(var(--drift-rotate, 25deg))
+      scale(var(--drift-scale, 1));
+    opacity: 0;
+  }
+}
+
+.bg-anim-layer {
+  position: fixed;
+  inset: 0;
+  /* z-index: 0, NOT negative. A negative z-index can end up rendering
+     behind an ancestor's own painted background/stacking context in some
+     browser/DOM configurations, making the layer effectively invisible
+     even though it's technically "in the DOM and animating". Using 0 here
+     paired with an explicit `relative z-10` on the app's actual content
+     wrapper (see App.jsx) makes the stacking order explicit and reliable
+     instead of depending on negative-z-index quirks. */
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-anim-drift {
+  position: absolute;
+  bottom: -10vh;
+  animation-name: bg-drift-up;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+/* Respect the OS/browser "reduce motion" preference: the decorative
+   drifting/floating backgrounds stop moving entirely (a static, still
+   frame remains visible — see AnimatedBackground.jsx, which also checks
+   this at the JS level to avoid even starting the CSS animation loop).
+   Framer-motion-driven interactions (card flips, drag, restart pulse,
+   etc.) already respect this automatically via each component checking
+   usePrefersReducedMotion — see src/hooks/usePrefersReducedMotion.js. */
+@media (prefers-reduced-motion: reduce) {
+  .bg-anim-drift {
+    animation: none !important;
+  }
+}
+
+/* Restart pulse (Sidebar's Restart action across every game) — a short,
+   non-looping "activity restarted" cue. Triggered imperatively via
+   framer-motion's useAnimation (see src/hooks/useRestartPulse.js), not a
+   CSS class, so it can be started fresh on every restart even if the
+   previous pulse hasn't finished. Kept here only as a fallback/no-JS
+   safety net class, unused by default. */
+@keyframes restart-pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Small custom scrollbar so long deck lists feel tidy on desktop */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 999px;
+}

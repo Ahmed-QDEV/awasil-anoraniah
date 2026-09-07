@@ -1,0 +1,282 @@
+import { motion, AnimatePresence } from 'framer-motion'
+import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall } from 'lucide-react'
+import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
+import { useTranslation } from '../i18n/I18nContext.jsx'
+import { playClick } from '../utils/audioManager.js'
+import Select from './Select.jsx'
+import { BubblesIcon, ShapesComboIcon, ArabicLetterMark } from './animatedBackgroundIcons.jsx'
+
+const THEME_OPTIONS = [
+  { value: 'pink', key: 'pink', swatch: 'bg-[#FF4F9A]' },
+  { value: 'blue', key: 'lightBlue', swatch: 'bg-[#38BDF8]' },
+  // Sapphire (ياقوتي) — a deep jewel-tone navy/blue, distinct from the
+  // lighter "لبني" theme above. Rendered as a two-tone swatch (a small
+  // gradient) so it visually reads as "richer" than a flat blue circle.
+  { value: 'sapphire', key: 'sapphire', swatch: 'bg-gradient-to-br from-[#1e3a8a] to-[#2563eb]' },
+]
+
+// Every option carries its own icon — never text-only. All four are
+// deliberately POSITIVE/neutral marks: no ban/slash/prohibition symbol
+// for "None" (an empty outlined circle communicates "nothing selected"
+// without looking like "forbidden"), a real bubbles glyph for
+// "Particles" (not a generic sparkle), the Arabic letter ع itself for
+// "Floating Arabic Letters" (not an abstract Type icon), and a
+// circle/square/triangle combo for "Geometric Shapes".
+const BG_OPTIONS = [
+  { value: 'none', key: 'bgNone', icon: Circle },
+  { value: 'particles', key: 'bgParticles', icon: BubblesIcon },
+  { value: 'letters', key: 'bgFloatingLetters', icon: ArabicLetterMark },
+  { value: 'geometric', key: 'bgGeometric', icon: ShapesComboIcon },
+]
+
+// Public repository: the support phone number is NOT stored in the code.
+// Provide it at build/deploy time as the VITE_WHATSAPP_NUMBER environment
+// variable (international format, digits only). When empty, the support
+// button is simply not rendered.
+const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || ''
+
+// Swipe-to-close threshold — balanced so a normal tap/scroll inside the
+// drawer doesn't accidentally close it, but a deliberate swipe does.
+const CLOSE_DRAG_THRESHOLD = 90
+const CLOSE_VELOCITY_THRESHOLD = 500
+
+export default function Sidebar({
+  open,
+  onClose,
+  colorTheme,
+  onSetColorTheme,
+  animatedBackground,
+  onSetAnimatedBackground,
+  fontScale,
+}) {
+  const { canInstall, install } = useInstallPrompt()
+  const { t, language, setLanguage, languages } = useTranslation()
+
+  function handleDragEnd(_, info) {
+    if (info.offset.x > CLOSE_DRAG_THRESHOLD || info.velocity.x > CLOSE_VELOCITY_THRESHOLD) {
+      onClose()
+    }
+  }
+
+  function handleClose() {
+    playClick()
+    onClose()
+  }
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            className="fixed inset-0 bg-black/40 z-40"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={handleClose}
+          />
+          <motion.aside
+            className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white dark:bg-gray-900 shadow-2xl z-50 flex flex-col touch-pan-y"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            drag="x"
+            dragDirectionLock
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={{ left: 0, right: 0.35 }}
+            onDragEnd={handleDragEnd}
+            dir="rtl"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
+              <h2 className="text-lg font-extrabold text-gray-700 dark:text-gray-100">{t('menu')}</h2>
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={handleClose}
+                className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-300"
+              >
+                <X className="w-5 h-5" />
+              </motion.button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
+              {/* تثبيت التطبيق — only shown when the browser has actually
+                  fired beforeinstallprompt (see useInstallPrompt.js).
+                  Automatically absent on browsers that don't support it
+                  (Safari/iOS, Firefox desktop) or once already installed.
+                  Redesigned (item C.7) to be the single most eye-catching
+                  thing in the sidebar: the app's own branding image as a
+                  large visual anchor at one end, the download icon at the
+                  OPPOSITE end. Both ends are plain flex children in DOM
+                  order (brand image first, download icon last) rather
+                  than hardcoded left/right positions — the browser
+                  mirrors flex-row layout automatically based on
+                  <html dir>, so they stay on opposite ends correctly in
+                  every UI language without any RTL/LTR branching here. */}
+              {canInstall && (
+                <section>
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    animate={{
+                      boxShadow: [
+                        '0 0 0 0 rgba(155,93,229,0.45)',
+                        '0 0 0 12px rgba(155,93,229,0)',
+                      ],
+                    }}
+                    transition={{ boxShadow: { duration: 1.8, repeat: Infinity } }}
+                    onClick={() => {
+                      playClick()
+                      install()
+                    }}
+                    className="relative w-full flex items-center gap-3 p-3 rounded-3xl bg-gradient-to-l from-candy-purple to-candy-blue text-white shadow-lg overflow-hidden"
+                  >
+                    {/* App branding image — large, cropped to a rounded
+                        square, with a soft ring so it reads as a distinct
+                        "app icon" chip rather than a random photo. */}
+                    <img
+                      src="/icon.png"
+                      alt=""
+                      className="w-16 h-16 rounded-2xl object-cover shrink-0 ring-2 ring-white/50 shadow-md"
+                    />
+                    <span className="flex-1 text-start font-extrabold text-base leading-snug">
+                      {t('installApp')}
+                    </span>
+                    <span className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                      <Download className="w-5 h-5" />
+                    </span>
+                  </motion.button>
+                </section>
+              )}
+
+              {/* اللغة — language switcher, now a proper accessible
+                  dropdown (shared Select component — see Select.jsx)
+                  instead of a grid of buttons, per item 1. */}
+              <section>
+                <h3 className="flex items-center gap-2 font-extrabold text-gray-600 dark:text-gray-300 mb-3">
+                  <Globe className="w-5 h-5 text-candy-purple" /> {t('language')}
+                </h3>
+                <Select
+                  idPrefix="language-select"
+                  value={language}
+                  onChange={(code) => {
+                    playClick()
+                    setLanguage(code)
+                  }}
+                  items={languages.map((lang) => ({ value: lang.code, label: lang.label }))}
+                />
+              </section>
+
+              {/* المظهر — theme picker */}
+              <section>
+                <h3 className="flex items-center gap-2 font-extrabold text-gray-600 dark:text-gray-300 mb-3">
+                  <Palette className="w-5 h-5 text-candy-purple" /> {t('appearance')}
+                </h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {THEME_OPTIONS.map((opt) => (
+                    <motion.button
+                      key={opt.value}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => {
+                        playClick()
+                        onSetColorTheme(opt.value)
+                      }}
+                      className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl border-2 transition ${
+                        colorTheme === opt.value
+                          ? 'border-candy-purple bg-candy-purple/5'
+                          : 'border-gray-100 dark:border-gray-700'
+                      }`}
+                    >
+                      <span className={`w-7 h-7 rounded-full ${opt.swatch} flex items-center justify-center`}>
+                        {colorTheme === opt.value && <Check className="w-4 h-4 text-white drop-shadow" />}
+                      </span>
+                      <span className="text-xs font-bold text-gray-600 dark:text-gray-300">{t(opt.key)}</span>
+                    </motion.button>
+                  ))}
+                </div>
+
+                {/* الخلفية المتحركة — animated background picker, nested
+                    right under the theme section as requested. Every
+                    option shows its icon ABOVE its label, never
+                    text-only. */}
+                <h4 className="flex items-center gap-2 font-bold text-sm text-gray-500 dark:text-gray-400 mt-4 mb-2">
+                  <Wand2 className="w-4 h-4 text-candy-purple" /> {t('animatedBackground')}
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {BG_OPTIONS.map((opt) => {
+                    const OptIcon = opt.icon
+                    const selected = animatedBackground === opt.value
+                    return (
+                      <motion.button
+                        key={opt.value}
+                        whileTap={{ scale: 0.94 }}
+                        onClick={() => {
+                          playClick()
+                          onSetAnimatedBackground(opt.value)
+                        }}
+                        className={`flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition ${
+                          selected
+                            ? 'border-candy-purple bg-candy-purple/5 text-candy-purple dark:text-purple-300'
+                            : 'border-gray-100 dark:border-gray-700 text-gray-600 dark:text-gray-300'
+                        }`}
+                      >
+                        <OptIcon className="w-4 h-4" />
+                        {t(opt.key)}
+                      </motion.button>
+                    )
+                  })}
+                </div>
+
+                {/* حجم الخط — global font-size slider */}
+                <h4 className="flex items-center gap-2 font-bold text-sm text-gray-500 dark:text-gray-400 mt-4 mb-2">
+                  <ALargeSmall className="w-4 h-4 text-candy-purple" /> {t('fontSize')}
+                </h4>
+                <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl px-3 py-2.5">
+                  <span className="text-xs font-bold text-gray-400 shrink-0">أ</span>
+                  <input
+                    type="range"
+                    min={fontScale.min}
+                    max={fontScale.max}
+                    step={fontScale.step}
+                    value={fontScale.scale}
+                    onChange={(e) => fontScale.setScale(parseFloat(e.target.value))}
+                    onPointerUp={() => playClick()}
+                    className="flex-1 accent-[color:var(--candy-purple)]"
+                    aria-label={t('fontSize')}
+                  />
+                  <span className="text-lg font-bold text-gray-400 shrink-0">أ</span>
+                  <span className="w-11 text-center text-xs font-extrabold text-candy-purple dark:text-purple-300 shrink-0">
+                    {Math.round(fontScale.scale * 100)}%
+                  </span>
+                </div>
+              </section>
+
+              {/* الدعم — WhatsApp */}
+              {WHATSAPP_NUMBER && (
+              <section>
+                <h3 className="font-extrabold text-gray-600 dark:text-gray-300 mb-3">{t('support')}</h3>
+                <motion.a
+                  whileTap={{ scale: 0.96 }}
+                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-300 font-bold hover:bg-green-100 dark:hover:bg-green-900/50 transition"
+                >
+                  <MessageCircle className="w-5 h-5" /> {t('contactWhatsapp')}
+                </motion.a>
+              </section>
+              )}
+
+              {/* المزيد من الميزات — deliberately plain, non-interactive
+                  text at the very bottom of the drawer, not a button.
+                  There's nothing to navigate to yet ("coming soon" had no
+                  real destination), so presenting it as a tappable
+                  control was misleading. */}
+              <p className="text-center text-xs text-gray-300 dark:text-gray-600 font-bold pt-2">
+                {t('moreFeatures')}
+              </p>
+            </div>
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}

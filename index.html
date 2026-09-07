@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+    <title>النورانية للأطفال</title>
+    <meta name="description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية" />
+    <meta name="theme-color" content="#9b5de5" />
+    <!-- Base OpenGraph/Twitter tags — these are the STATIC fallback every
+         crawler sees by default. Per-lesson overrides (title/description/
+         canonical url) for a shared `/?lesson=<id>` link are injected at
+         the EDGE, before this HTML ever reaches the crawler, by
+         functions/_middleware.js (a Cloudflare Pages Function) — see
+         SOCIAL_SHARING.md at the project root for the full explanation of
+         why that's necessary (crawlers like WhatsApp's don't execute the
+         JS that src/utils/documentMeta.js uses for the in-app/browser-tab
+         title) and what to verify after deploying. og:image points at a
+         real, purpose-built 1200x630 asset (public/social-preview.jpg) —
+         not the square app icon — since most platforms crop/pad a square
+         image awkwardly in a link-preview card. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="النورانية للأطفال" />
+    <meta property="og:title" content="النورانية للأطفال" />
+    <meta property="og:description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية" />
+    <meta property="og:image" content="/social-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="النورانية للأطفال" />
+    <meta name="twitter:description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية" />
+    <meta name="twitter:image" content="/social-preview.jpg" />
+    <!-- vite-plugin-pwa injects the manifest link + service worker
+         registration automatically at build time — nothing else needed
+         here for that. apple-touch-icon is added manually since iOS
+         Safari's "Add to Home Screen" doesn't read the manifest icons. -->
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" href="/icon-192.png" />
+    <!-- Noto Naskh Arabic: a classic, highly legible Quranic-style Arabic
+         font — used app-wide (see tailwind.config.js `font-noto-naskh`,
+         applied as the default body font below). Cairo is still loaded and
+         kept available as `font-cairo` for anywhere a rounder UI font is
+         still wanted, but it's no longer the default. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Structured data (schema.org) — helps search engines understand
+         what this site actually is, independent of anything client-side
+         JS renders. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "name": "النورانية للأطفال",
+      "url": "https://anoraniah.pages.dev/",
+      "description": "منصة تعليمية تفاعلية لتعليم القاعدة النورانية للأطفال.",
+      "inLanguage": "ar"
+    }
+    </script>
+  </head>
+  <body class="font-noto-naskh">
+    <!-- IMPORTANT: this is the ONLY content inside #root that ships in
+         the raw HTML — everything else (the actual app) is rendered by
+         React after main.jsx mounts. A search-engine crawler that
+         doesn't execute JavaScript (or executes it late/incompletely)
+         would otherwise see a completely empty page here, which hurts
+         indexing ("empty HTML" / soft-404-like treatment). This static
+         block gives crawlers real, readable Arabic text and real <a>
+         links to every lesson category up front, and is visually hidden
+         (not `display:none` — screen readers and some crawlers treat
+         that as "not real content"; `position:absolute` + a 1px clip
+         box is the standard "visually hidden but still present in the
+         accessibility tree and DOM text" technique) so sighted users
+         never see a flash of this before React takes over and replaces
+         #root's contents entirely on mount. -->
+    <div id="root">
+      <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+        <h1>النورانية للأطفال</h1>
+        <p>
+          منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية، بأسلوب
+          ممتع من خلال ألعاب التطابق والترتيب وتكوين الحروف وغيرها.
+        </p>
+        <nav aria-label="أقسام الدروس">
+          <ul>
+            <li><a href="/?category=الحروف%20الهجائية%20المفردة">الحروف الهجائية المفردة</a></li>
+            <li><a href="/?category=الحروف%20الهجائية%20المركبة">الحروف الهجائية المركبة</a></li>
+            <li><a href="/?category=الحروف%20المقطعة">الحروف المقطعة</a></li>
+            <li><a href="/?category=الحروف%20المتحركة">الحروف المتحركة</a></li>
+            <li><a href="/?category=الحروف%20المنونة">الحروف المنونة</a></li>
+            <li><a href="/?category=الحروف%20الصغيرة">الحروف الصغيرة</a></li>
+            <li><a href="/?category=الحروف%20المدية">الحروف المدية</a></li>
+            <li><a href="/?category=حرفا%20اللين">حرفا اللين</a></li>
+            <li><a href="/?category=الحروف%20الساكنة">الحروف الساكنة</a></li>
+            <li><a href="/?category=الحروف%20المشددة">الحروف المشددة</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
