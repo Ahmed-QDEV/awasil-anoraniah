@@ -13,13 +13,30 @@ import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg, cardFg } from '../utils/cardFeedbackColors.js'
 
 // Builds the choice grid for question `index`: the correct answer plus up
-// to 3 distractors pulled from OTHER questions' answers in the same
-// lesson — exactly as requested, no separate "wrong answers" column needed
-// in the sheet.
+// to 3 distractors.
+//
+// Distractors come from one of two sources:
+//   1. Manually authored `wrongOptions` on the question itself (see
+//      lessons.js / GUIDE.md) — used as-is whenever at least one is
+//      provided, so an author can hand-pick exactly which wrong answers
+//      appear for a tricky question (e.g. visually/phonetically similar
+//      letters) instead of leaving it to chance.
+//   2. The old auto-generation fallback — pulled from OTHER questions'
+//      answers in the same lesson — used only when a question has no
+//      (usable) manual `wrongOptions`, so existing lessons keep working
+//      unchanged.
 function buildChoices(questions, index) {
   const current = questions[index]
-  const otherAnswers = questions.filter((_, i) => i !== index).map((q) => q.answer)
-  const distractors = shuffle(otherAnswers).slice(0, Math.min(3, otherAnswers.length))
+  const manualWrong = current.wrongOptions || []
+
+  let distractors
+  if (manualWrong.length > 0) {
+    distractors = shuffle(manualWrong).slice(0, 3)
+  } else {
+    const otherAnswers = questions.filter((_, i) => i !== index).map((q) => q.answer)
+    distractors = shuffle(otherAnswers).slice(0, Math.min(3, otherAnswers.length))
+  }
+
   return shuffle([current.answer, ...distractors]).map((a, i) => ({
     ...a,
     _choiceId: `${index}-${i}-${a.content}`,
@@ -119,7 +136,7 @@ export default function FindMatchGame({ data: questions, onComplete }) {
         ) : current.prompt.type === 'audio' ? (
           <AudioButton src={current.prompt.content} size="lg" />
         ) : (
-          <span className="text-2xl font-extrabold text-gray-800 dark:text-gray-100">{current.prompt.content}</span>
+          <span className="text-4xl sm:text-5xl font-extrabold text-gray-800 dark:text-gray-100">{current.prompt.content}</span>
         )}
       </div>
 
@@ -159,7 +176,7 @@ export default function FindMatchGame({ data: questions, onComplete }) {
                   handleChoose(choice)
                 }
               }}
-              className={`relative p-4 rounded-2xl shadow font-bold text-lg text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center overflow-hidden cursor-pointer border-2 dark:bg-gray-800 ${
+              className={`relative p-4 rounded-2xl shadow font-bold text-2xl sm:text-4xl text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center overflow-hidden cursor-pointer border-2 dark:bg-gray-800 ${
                 isSelected ? 'z-20' : 'z-0'
               } ${
                 isSelected && wasCorrect === false

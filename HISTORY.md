@@ -17,9 +17,20 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 0.2.0 | 2026-09-13 | Lesson restructuring and game improvements (69 lessons) |
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 0.2.0 — Lesson restructuring and game improvements (69 lessons)
+
+**Date:** 2026-09-13  
+**Source:** `anoraniah-updated.zip`  
+**Basis of description:** Inferred by comparing the files (this version ships no changelog)
+
+- Lesson content reorganised (76 to 69): the scattered ordering lessons were merged into broader spelling (anagram) lessons, and the letter-building lesson was split into spoken and written parts.
+- New lessons for the soft letters (huroof al-leen): matching (3 lessons), sorting long-vowel letters from soft letters (4 lessons) and spelling of soft letters.
+- Improvements to all eight games and to `gameData.js`, `gameTypes.js`, the lesson list and the translations (16 files modified), plus an updated `GUIDE.md`.
 
 ## Version 0.1.0 — First version: the Noorani Qaida games platform (76 lessons)
 

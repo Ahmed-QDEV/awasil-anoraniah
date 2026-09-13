@@ -49,18 +49,51 @@ function normalizePuzzleData(data = {}) {
   return { imageUrl: (data.imageUrl || '').trim() }
 }
 
-// --- 4. Anagram — data: ['word1', ...] OR [{ word, image? }, ...] ------
-// Backward compatible with plain strings (no hint image). An object form
-// adds an optional `image` shown above the scrambled letters for that word.
+// --- 4. Anagram — data: [{ blocks: string[], image? }, ...] ------------
+// `blocks` is hand-authored: each array element is exactly ONE draggable
+// tile (typically a base letter plus whatever diacritic(s) ride on it,
+// e.g. `['رَ', 'بَّ', 'كَ']` for "رَبَّكَ") and is used EXACTLY as given —
+// the game itself no longer splits or scrambles a raw word string, only
+// the pre-defined blocks. This hands full authoring control over exactly
+// how each word breaks into tiles to whoever writes the lesson.
+//
+// Legacy fallback ONLY: an entry can still be a plain string, or an
+// object with `word` instead of `blocks` — in that case blocks are
+// derived once, here, via the same "diacritic rides with its preceding
+// base letter" rule used previously, purely so nothing written the old
+// way silently breaks. New/edited lessons should always use `blocks`
+// directly instead of relying on this.
+const ARABIC_DIACRITIC_RE = /[\u064B-\u0652\u0670]/
+function autoSplitIntoBlocks(word) {
+  const blocks = []
+  for (const ch of Array.from(word)) {
+    if (ARABIC_DIACRITIC_RE.test(ch) && blocks.length > 0) {
+      blocks[blocks.length - 1] += ch
+    } else {
+      blocks.push(ch)
+    }
+  }
+  return blocks
+}
+
 function normalizeAnagramData(entries = []) {
   return entries
     .map((entry) => {
       if (typeof entry === 'string') {
         const word = entry.trim()
-        return word ? { word, image: null } : null
+        if (!word) return null
+        return { blocks: autoSplitIntoBlocks(word), word, image: null }
       }
-      if (entry && typeof entry === 'object' && typeof entry.word === 'string' && entry.word.trim()) {
-        return { word: entry.word.trim(), image: entry.image ? entry.image.trim() : null }
+      if (entry && typeof entry === 'object') {
+        if (Array.isArray(entry.blocks)) {
+          const blocks = entry.blocks.map((b) => String(b).trim()).filter(Boolean)
+          if (!blocks.length) return null
+          return { blocks, word: blocks.join(''), image: entry.image ? entry.image.trim() : null }
+        }
+        if (typeof entry.word === 'string' && entry.word.trim()) {
+          const word = entry.word.trim()
+          return { blocks: autoSplitIntoBlocks(word), word, image: entry.image ? entry.image.trim() : null }
+        }
       }
       return null
     })
@@ -84,14 +117,27 @@ function normalizeGroupSortingData(categories = []) {
     .filter(Boolean)
 }
 
-// --- 6. FindMatch — data: [{ prompt: atom, answer: atom }] -------------
+// --- 6. FindMatch — data: [{ prompt: atom, answer: atom, wrongOptions? }] -
+// `wrongOptions` is optional — an author can hand-pick the distractors
+// shown alongside the correct answer for THIS question (an array of atoms,
+// or bare strings which become text atoms). When omitted (or it normalizes
+// to nothing usable), the game falls back to auto-generating distractors
+// from other questions' answers in the same lesson, exactly as before.
+function normalizeWrongOptions(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((opt) => (typeof opt === 'string' ? normalizeAtom({ content: opt }) : normalizeAtom(opt)))
+    .filter(Boolean)
+}
+
 function normalizeFindMatchData(questions = []) {
   return questions
     .map((q, i) => {
       const prompt = normalizeAtom(q?.prompt)
       const answer = normalizeAtom(q?.answer)
       if (!prompt || !answer) return null
-      return { id: q.id || `q-${i}`, prompt, answer }
+      const wrongOptions = normalizeWrongOptions(q?.wrongOptions)
+      return { id: q.id || `q-${i}`, prompt, answer, wrongOptions }
     })
     .filter(Boolean)
 }

@@ -116,7 +116,7 @@ export default function GameCard({ card, isFlipped, isMatched, celebrating, isWr
               ))}
 
             {card.type === 'text' && (
-              <span className="text-center font-extrabold text-gray-800 dark:text-gray-100 text-base sm:text-xl break-words px-1">
+              <span className="text-center font-extrabold text-gray-800 dark:text-gray-100 text-3xl sm:text-5xl break-words px-1">
                 {card.content}
               </span>
             )}

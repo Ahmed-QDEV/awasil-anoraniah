@@ -38,7 +38,9 @@ export default function MemoryMatchGame({ data: pairs, onComplete }) {
   function startReveal() {
     clearTimeout(revealTimerRef.current)
     setRevealing(true)
-    const duration = 2000 + Math.random() * 1000 // 2–3s
+    // Doubled from the original 2–3s window (see task history) to give
+    // kids more time to memorize the board before it flips face-down.
+    const duration = 4000 + Math.random() * 2000 // 4–6s
     revealTimerRef.current = setTimeout(() => setRevealing(false), duration)
   }
 

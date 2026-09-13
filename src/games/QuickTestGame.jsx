@@ -15,20 +15,36 @@ import { cardBg } from '../utils/cardFeedbackColors.js'
 const QUESTION_DURATION_MS = 4000
 const PASS_THRESHOLD = 0.7
 
+// Builds the choice grid for question `index`: the correct answer plus up
+// to 3 distractors — same manual-first-then-auto-fallback logic as
+// FindMatchGame.jsx (see the comment there for the full rationale): if the
+// question has manually authored `wrongOptions`, those are used as-is;
+// otherwise distractors are pulled from other questions' answers in the
+// same lesson, exactly as before.
 function buildChoices(questions, index) {
   const current = questions[index]
-  const otherAnswers = questions.filter((_, i) => i !== index).map((q) => q.answer)
-  const distractors = shuffle(otherAnswers).slice(0, Math.min(3, otherAnswers.length))
+  const manualWrong = current.wrongOptions || []
+
+  let distractors
+  if (manualWrong.length > 0) {
+    distractors = shuffle(manualWrong).slice(0, 3)
+  } else {
+    const otherAnswers = questions.filter((_, i) => i !== index).map((q) => q.answer)
+    distractors = shuffle(otherAnswers).slice(0, Math.min(3, otherAnswers.length))
+  }
+
   return shuffle([current.answer, ...distractors]).map((a, i) => ({
     ...a,
     _choiceId: `${index}-${i}-${a.content}`,
   }))
 }
 
-// data: array of { id, prompt: atom, answer: atom } — same shape as
-// FindMatch (see src/data/lessons.js). Every question gets a strict 4s
-// timer: answer right or wrong, or let it time out — either way the game
-// advances automatically. Ends with a simple X/Y score and a pass ribbon.
+// data: array of { id, prompt: atom, answer: atom, wrongOptions? } — same
+// shape as FindMatch (see src/data/lessons.js), including the optional
+// hand-authored `wrongOptions` distractors used by buildChoices() above.
+// Every question gets a strict 4s timer: answer right or wrong, or let it
+// time out — either way the game advances automatically. Ends with a
+// simple X/Y score and a pass ribbon.
 export default function QuickTestGame({ data: questions, onComplete }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
@@ -198,7 +214,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
             ) : current.prompt.type === 'audio' ? (
               <AudioButton src={current.prompt.content} size="lg" />
             ) : (
-              <span className="text-2xl font-extrabold text-gray-800 dark:text-gray-100">{current.prompt.content}</span>
+              <span className="text-4xl sm:text-5xl font-extrabold text-gray-800 dark:text-gray-100">{current.prompt.content}</span>
             )}
           </div>
 
@@ -232,7 +248,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
                       handleChoose(choice)
                     }
                   }}
-                  className={`relative p-4 rounded-2xl shadow font-bold text-lg text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center cursor-pointer border-2 dark:bg-gray-800 ${
+                  className={`relative p-4 rounded-2xl shadow font-bold text-2xl sm:text-4xl text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center cursor-pointer border-2 dark:bg-gray-800 ${
                     isSelected ? 'z-20' : 'z-0'
                   } ${
                     showAsWrong

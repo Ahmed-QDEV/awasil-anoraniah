@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DndContext, useDraggable, useDroppable, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, useDraggable, useDroppable, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { motion } from 'framer-motion'
 import { RotateCcw, ImageOff } from 'lucide-react'
 import WinModal from '../components/WinModal.jsx'
@@ -45,7 +45,7 @@ function AtomContent({ atom }) {
     )
   }
   return (
-    <span className="font-extrabold text-gray-800 dark:text-gray-100 text-lg sm:text-2xl">{atom.content}</span>
+    <span className="font-extrabold text-gray-800 dark:text-gray-100 text-3xl sm:text-5xl">{atom.content}</span>
   )
 }
 
@@ -53,14 +53,12 @@ function AtomContent({ atom }) {
 // empty slot (or back to the pool if it's already placed); dragging works
 // the same as before. Both paths go through the same onActivate handler.
 function Tile({ tile, wrongFlash, celebrating, disabled, onActivate }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: tile.id, disabled })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: tile.id, disabled })
   const isDark = useIsDarkMode()
-  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 } : undefined
 
   return (
     <motion.div
       ref={setNodeRef}
-      style={style}
       {...listeners}
       {...attributes}
       role="button"
@@ -85,9 +83,9 @@ function Tile({ tile, wrongFlash, celebrating, disabled, onActivate }) {
         backgroundColor: wrongFlash ? cardBg('wrong', isDark) : celebrating ? cardBg('correct', isDark) : cardBg('idle', isDark),
       }}
       transition={wrongFlash ? WRONG_SHAKE_TRANSITION : CORRECT_COLOR_TRANSITION}
-      className={`min-w-[3.5rem] sm:min-w-[4.5rem] h-14 sm:h-20 px-2 sm:px-3 rounded-2xl shadow-md flex items-center justify-center touch-none border-2 shrink-0 dark:bg-gray-800 ${
+      className={`min-w-[4.5rem] sm:min-w-[6.5rem] h-20 sm:h-28 px-2 sm:px-3 rounded-2xl shadow-md flex items-center justify-center touch-none border-2 shrink-0 dark:bg-gray-800 ${
         disabled ? '' : 'cursor-pointer'
-      } ${isDragging ? 'opacity-60 shadow-xl relative' : ''} ${
+      } ${isDragging ? 'opacity-0' : ''} ${
         wrongFlash
           ? 'border-red-300 dark:border-red-700'
           : celebrating
@@ -100,12 +98,25 @@ function Tile({ tile, wrongFlash, celebrating, disabled, onActivate }) {
   )
 }
 
+// The floating clone rendered inside <DragOverlay> — see the identical
+// comment in GroupSortingGame.jsx/OrderingGame.jsx: a portal element
+// dnd-kit repositions every frame, fully decoupled from the equation's
+// own flex layout, which is what makes it track the mouse/finger smoothly
+// instead of jittering as slots/pool reflow around the original tile.
+function DragOverlayTile({ tile }) {
+  return (
+    <div className="min-w-[4.5rem] sm:min-w-[6.5rem] h-20 sm:h-28 px-2 sm:px-3 rounded-2xl shadow-xl flex items-center justify-center border-2 shrink-0 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 cursor-grabbing scale-105">
+      <AtomContent atom={tile} />
+    </div>
+  )
+}
+
 function EquationSlot({ slotId, tile, solved, wrongFlash, celebrating, disabled, onActivate }) {
   const { setNodeRef, isOver } = useDroppable({ id: slotId, disabled })
   return (
     <div
       ref={setNodeRef}
-      className={`min-w-[3.5rem] sm:min-w-[4.5rem] h-14 sm:h-20 px-2 sm:px-3 rounded-2xl border-4 border-dashed flex items-center justify-center transition-all shrink-0 ${
+      className={`min-w-[4.5rem] sm:min-w-[6.5rem] h-20 sm:h-28 px-2 sm:px-3 rounded-2xl border-4 border-dashed flex items-center justify-center transition-all shrink-0 ${
         solved
           ? 'border-green-400 bg-green-50 dark:bg-green-950/40 border-solid'
           : wrongFlash
@@ -118,7 +129,7 @@ function EquationSlot({ slotId, tile, solved, wrongFlash, celebrating, disabled,
       {tile ? (
         <Tile tile={tile} wrongFlash={wrongFlash} celebrating={celebrating} disabled={disabled} onActivate={onActivate} />
       ) : (
-        <span className="text-gray-300 dark:text-gray-600 text-2xl">؟</span>
+        <span className="text-gray-300 dark:text-gray-600 text-3xl sm:text-5xl">؟</span>
       )}
     </div>
   )
@@ -160,6 +171,7 @@ export default function EquationGame({ data: equations, onComplete }) {
   const [celebrating, setCelebrating] = useState(false)
   const [finished, setFinished] = useState(false)
   const [modalDismissed, setModalDismissed] = useState(false)
+  const [activeId, setActiveId] = useState(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -240,11 +252,22 @@ export default function EquationGame({ data: equations, onComplete }) {
     })
   }
 
+  function handleDragStart(event) {
+    setActiveId(event.active.id)
+  }
+
   function handleDragEnd(event) {
     const { active, over } = event
+    setActiveId(null)
     if (!over) return
     movePiece(active.id, over.id)
   }
+
+  function handleDragCancel() {
+    setActiveId(null)
+  }
+
+  const activeTile = activeId ? tiles.find((t) => t.id === activeId) : null
 
   // Click-to-move: tapping a pool tile sends it to the first empty slot;
   // tapping a tile that's already in a slot sends it back to the pool.
@@ -275,6 +298,7 @@ export default function EquationGame({ data: equations, onComplete }) {
     setCelebrating(false)
     setFinished(false)
     setModalDismissed(false)
+    setActiveId(null)
   }
 
   const interactionsDisabled = solved || wrongFlash || celebrating
@@ -292,7 +316,7 @@ export default function EquationGame({ data: equations, onComplete }) {
         {t('question')} {index + 1} {t('of')} {equations.length}
       </p>
 
-      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
         {/* flex-nowrap + overflow-x-auto: the equation must always stay on
             one line, never wrap — tiles/slots shrink at the sm: breakpoint
             instead, with horizontal scroll as a last-resort safety net on
@@ -310,6 +334,10 @@ export default function EquationGame({ data: equations, onComplete }) {
         {/* Pool of tiles not yet placed — droppable too, so a wrongly
             placed tile can be dragged back out (or tapped back out). */}
         <PoolZone tiles={poolTiles()} wrongFlash={wrongFlash} celebrating={celebrating} disabled={interactionsDisabled} onActivate={handleTileActivate} />
+
+        <DragOverlay dropAnimation={{ duration: 150, easing: 'ease-out' }}>
+          {activeTile ? <DragOverlayTile tile={activeTile} /> : null}
+        </DragOverlay>
       </DndContext>
 
       {/* The Check button was deliberately removed (item D.9) — this

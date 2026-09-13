@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { motion } from 'framer-motion'
@@ -48,7 +48,7 @@ function SortableItem({ item, position, status, disabled }) {
           : status === 'wrong'
             ? 'border-red-300 dark:border-red-700'
             : 'border-gray-100 dark:border-gray-600'
-      } ${isDragging ? 'opacity-60 scale-[1.02] shadow-xl' : ''}`}
+      } ${isDragging ? 'opacity-0' : ''}`}
     >
       <GripVertical className="w-5 h-5 text-gray-300 shrink-0" />
       {/* Ordering's fixed game color (orange) — not tied to the theme */}
@@ -57,6 +57,25 @@ function SortableItem({ item, position, status, disabled }) {
       </span>
       <ItemContent item={item} />
     </motion.div>
+  )
+}
+
+// The floating clone rendered inside <DragOverlay> — see the identical
+// comment in GroupSortingGame.jsx for why this is what makes the tile
+// track the mouse/finger smoothly instead of the plain relative-transform
+// approach: it's a portal element dnd-kit repositions every frame,
+// entirely decoupled from list layout/reflow. The real list item goes
+// invisible (opacity-0, still occupying its slot) the instant the drag
+// starts; this clone is the only thing that visibly moves.
+function DragOverlayItem({ item, position }) {
+  return (
+    <div className="flex items-center gap-3 p-4 rounded-2xl shadow-xl select-none border-2 bg-white dark:bg-gray-800 dark:text-gray-100 border-gray-100 dark:border-gray-600 cursor-grabbing scale-[1.03]">
+      <GripVertical className="w-5 h-5 text-gray-300 shrink-0" />
+      <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-orange-100 dark:bg-orange-900/50 text-orange-600 dark:text-orange-300 font-extrabold text-sm">
+        {position}
+      </span>
+      <ItemContent item={item} />
+    </div>
   )
 }
 
@@ -74,7 +93,7 @@ function ItemContent({ item }) {
       />
     )
   }
-  return <span className="font-extrabold text-gray-800 dark:text-gray-100 text-lg">{item.content}</span>
+  return <span className="font-extrabold text-gray-800 dark:text-gray-100 text-2xl sm:text-4xl">{item.content}</span>
 }
 
 // data: array of items in CORRECT order, [{ id, type, content }] — see
@@ -93,14 +112,20 @@ export default function OrderingGame({ data, onComplete }) {
   const [celebrating, setCelebrating] = useState(false)
   const [won, setWon] = useState(false)
   const [modalDismissed, setModalDismissed] = useState(false)
+  const [activeId, setActiveId] = useState(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
   )
 
+  function handleDragStart(event) {
+    setActiveId(event.active.id)
+  }
+
   function handleDragEnd(event) {
     const { active, over } = event
+    setActiveId(null)
     if (!over || active.id === over.id || celebrating) return
     setChecked(false)
     setItems((prev) => {
@@ -109,6 +134,13 @@ export default function OrderingGame({ data, onComplete }) {
       return arrayMove(prev, oldIndex, newIndex)
     })
   }
+
+  function handleDragCancel() {
+    setActiveId(null)
+  }
+
+  const activeIndex = activeId ? items.findIndex((i) => i.id === activeId) : -1
+  const activeItem = activeIndex >= 0 ? items[activeIndex] : null
 
   function celebrateWin() {
     setChecked(true)
@@ -157,13 +189,20 @@ export default function OrderingGame({ data, onComplete }) {
     setCelebrating(false)
     setWon(false)
     setModalDismissed(false)
+    setActiveId(null)
   }
 
   return (
     <motion.div dir="rtl" animate={controls} className="max-w-2xl mx-auto p-4 sm:p-6 flex flex-col gap-4">
       <p className="text-center text-gray-500 dark:text-gray-400">{t('orderingInstruction')}</p>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
             {items.map((item, idx) => (
@@ -177,6 +216,10 @@ export default function OrderingGame({ data, onComplete }) {
             ))}
           </div>
         </SortableContext>
+
+        <DragOverlay dropAnimation={{ duration: 150, easing: 'ease-out' }}>
+          {activeItem ? <DragOverlayItem item={activeItem} position={activeIndex + 1} /> : null}
+        </DragOverlay>
       </DndContext>
 
       <div className="flex flex-col items-center gap-2.5 w-full mt-2">

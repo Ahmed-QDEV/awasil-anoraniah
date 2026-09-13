@@ -20,23 +20,31 @@ import { useTimerSession } from '../hooks/useTimerSession.js'
 
 const IDLE_MS = 5000
 
-function scrambleWord(word) {
-  const letters = word.split('')
-  let scrambled = shuffle(letters)
-  if (letters.length > 1 && scrambled.join('') === word) {
-    scrambled = shuffle(letters) // avoid the rare case of shuffling back to itself
+// Scrambles a pre-defined, already-split array of blocks (see
+// src/data/lessons.js / GUIDE.md — each lesson author decides exactly how
+// a word breaks into tiles, e.g. `['رَ', 'بَّ', 'كَ']` for "رَبَّكَ"). The
+// game itself does NOT split words anymore — it only shuffles whatever
+// blocks it's given, verbatim.
+function scrambleBlocks(blocks) {
+  let scrambled = shuffle(blocks)
+  if (blocks.length > 1 && scrambled.join('') === blocks.join('')) {
+    scrambled = shuffle(blocks) // avoid the rare case of shuffling back to itself
   }
-  return scrambled.map((ch, i) => ({ id: `${word}-${i}-${ch}-${Math.random().toString(36).slice(2, 6)}`, ch }))
+  return scrambled.map((ch, i) => ({ id: `${ch}-${i}-${Math.random().toString(36).slice(2, 6)}`, ch }))
 }
 
-// data: array of { word, image } — see src/data/lessons.js. `image` is
-// optional (null if the lesson used the plain-string word format).
+// data: array of { blocks: string[], word, image } — see
+// src/data/lessons.js. `blocks` is the hand-authored, already-split list
+// of draggable tiles for this word (each element typically a base letter
+// plus whatever diacritic(s) ride on it). `word` is the same content
+// reconstructed as a single string (blocks.join('')) purely for display —
+// it is never re-split. `image` is optional (null if none was given).
 export default function AnagramGame({ data: entries, onComplete }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
   const [wordIndex, setWordIndex] = useState(0)
-  const [pool, setPool] = useState(() => scrambleWord(entries[0]?.word || ''))
+  const [pool, setPool] = useState(() => scrambleBlocks(entries[0]?.blocks || []))
   const [answer, setAnswer] = useState([])
   const [wrongShake, setWrongShake] = useState(false)
   // 'celebrating': the word was just completed correctly and its slots are
@@ -49,7 +57,8 @@ export default function AnagramGame({ data: entries, onComplete }) {
   const [modalDismissed, setModalDismissed] = useState(false)
   const idleTimerRef = useRef(null)
 
-  const currentWord = entries[wordIndex]?.word || ''
+  const currentBlocks = entries[wordIndex]?.blocks || []
+  const currentWord = entries[wordIndex]?.word || currentBlocks.join('')
   const currentImage = entries[wordIndex]?.image || null
 
   useEffect(() => {
@@ -94,17 +103,24 @@ export default function AnagramGame({ data: entries, onComplete }) {
     } else {
       const next = wordIndex + 1
       setWordIndex(next)
-      setPool(scrambleWord(entries[next].word))
+      setPool(scrambleBlocks(entries[next].blocks || []))
       setAnswer([])
     }
   }
 
   // The completion check lives HERE, run synchronously (via the
   // functional setState updater) at the exact moment a letter is placed,
-  // instead of in a useEffect watching [answer]. `currentWord` is always
+  // instead of in a useEffect watching [answer]. `currentBlocks` is always
   // fresh here since pickLetter is a plain function recreated every
   // render (not memoized) — no dependency array, no possibility of a
   // stale closure holding onto the previous word.
+  //
+  // Compares against `currentBlocks.length` (the number of TILES), not
+  // `currentWord.length` (the raw string's character count) — those two
+  // can differ whenever a block contains more than one character (e.g. a
+  // letter + its haraka combined into one block), and comparing against
+  // the string length would then never be satisfied, silently freezing
+  // the game right when the last tile is placed.
   function pickLetter(letterObj) {
     if (wrongShake || celebrating) return
     // Guard against a double-tap (or a tap landing while the exit
@@ -119,7 +135,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
     setPool((prev) => prev.filter((l) => l.id !== letterObj.id))
     setAnswer((prev) => {
       const next = [...prev, letterObj]
-      if (next.length === currentWord.length) {
+      if (next.length === currentBlocks.length) {
         const built = next.map((l) => l.ch).join('')
         if (built === currentWord) {
           // Correct word: hold the gradual green transition for the full
@@ -139,7 +155,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
           setWrongShake(true)
           session.setTimeoutSafe(() => {
             setAnswer([])
-            setPool(scrambleWord(currentWord))
+            setPool(scrambleBlocks(currentBlocks))
             setWrongShake(false)
           }, 750)
         }
@@ -165,7 +181,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
     playClick()
     pulse()
     setWordIndex(0)
-    setPool(scrambleWord(entries[0]?.word || ''))
+    setPool(scrambleBlocks(entries[0]?.blocks || []))
     setAnswer([])
     setWrongShake(false)
     setCelebrating(false)
@@ -218,7 +234,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
         transition={wrongShake ? WRONG_SHAKE_TRANSITION : { duration: 0.2 }}
         className="flex flex-wrap justify-center gap-2 min-h-[4rem]"
       >
-        {currentWord.split('').map((_, i) => {
+        {currentBlocks.map((_, i) => {
           const letter = answer[i]
           return (
             <motion.button
@@ -243,7 +259,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
                       : 'rgb(229 231 235)', // gray-200
               }}
               transition={wrongShake ? { duration: 0.15 } : celebrating ? CORRECT_COLOR_TRANSITION : { duration: 0.2 }}
-              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 flex items-center justify-center text-2xl font-extrabold ${
+              className={`w-20 h-20 sm:w-24 sm:h-24 rounded-xl border-2 flex items-center justify-center text-4xl sm:text-5xl font-extrabold ${
                 wrongShake
                   ? 'text-red-500'
                   : letter
@@ -305,7 +321,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
               }
               onClick={() => pickLetter(letter)}
               disabled={celebrating}
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 shadow-md font-extrabold text-2xl text-gray-700 dark:text-gray-100 disabled:opacity-70"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 shadow-md font-extrabold text-4xl sm:text-5xl text-gray-700 dark:text-gray-100 disabled:opacity-70"
             >
               {letter.ch}
             </motion.button>

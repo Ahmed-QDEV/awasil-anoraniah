@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DndContext, useDraggable, useDroppable, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, useDraggable, useDroppable, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { motion } from 'framer-motion'
 import { CheckCircle2, RotateCcw, Inbox, Check } from 'lucide-react'
 import WinModal from '../components/WinModal.jsx'
@@ -23,14 +23,19 @@ const ZONE_THEMES = [
   { bg: 'bg-emerald-50 dark:bg-emerald-950/30', border: 'border-emerald-300 dark:border-emerald-800', text: 'text-emerald-600 dark:text-emerald-300', overBg: 'bg-emerald-100 dark:bg-emerald-900/50' },
 ]
 
+// Just the item's inner visual (image or text) — shared between the
+// normal in-place tile and its DragOverlay clone below, so both always
+// render identically.
+function ItemVisual({ item }) {
+  return item.type === 'image' ? <img src={item.content} alt="" className="max-h-10 object-contain" /> : item.content
+}
+
 function DraggableItem({ item, status, disabled }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: item.id, disabled })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, disabled })
   const isDark = useIsDarkMode()
-  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
   return (
     <motion.div
       ref={setNodeRef}
-      style={style}
       {...listeners}
       {...attributes}
       whileTap={!disabled ? TAP_BOUNCE : undefined}
@@ -41,11 +46,11 @@ function DraggableItem({ item, status, disabled }) {
           status === 'wrong' ? cardBg('wrong', isDark) : status === 'correct' ? cardBg('correct', isDark) : cardBg('idle', isDark),
       }}
       transition={status === 'wrong' ? WRONG_SHAKE_TRANSITION : CORRECT_COLOR_TRANSITION}
-      className={`relative px-3 py-2 rounded-xl border-2 shadow-md font-bold text-gray-700 dark:text-gray-100 select-none touch-none break-words max-w-[10rem] dark:bg-gray-800 ${
+      className={`relative px-4 py-3 rounded-xl border-2 shadow-md font-bold text-2xl sm:text-3xl text-gray-700 dark:text-gray-100 select-none touch-none break-words max-w-[14rem] dark:bg-gray-800 ${
         status === 'correct' || isDragging ? 'z-20' : 'z-0'
       } ${
         disabled ? '' : 'cursor-grab active:cursor-grabbing'
-      } ${isDragging ? 'opacity-50 z-50 relative shadow-xl' : ''} ${
+      } ${isDragging ? 'opacity-0' : ''} ${
         status === 'correct'
           ? 'border-green-300 dark:border-green-700'
           : status === 'wrong'
@@ -53,8 +58,23 @@ function DraggableItem({ item, status, disabled }) {
             : 'border-gray-100 dark:border-gray-600'
       }`}
     >
-      {item.type === 'image' ? <img src={item.content} alt="" className="max-h-10 object-contain" /> : item.content}
+      <ItemVisual item={item} />
     </motion.div>
+  )
+}
+
+// The floating clone rendered inside <DragOverlay> — a fixed-position
+// portal element dnd-kit repositions on every pointer/touch move via a
+// single transform, completely decoupled from page layout/reflow. This is
+// what makes the tile track the mouse/finger perfectly smoothly on both
+// desktop and touch: the ORIGINAL tile (above) just goes invisible
+// (opacity-0, still occupying its slot) the instant a drag starts, and
+// this overlay clone is the only thing the player actually sees moving.
+function DragOverlayItem({ item }) {
+  return (
+    <div className="relative px-4 py-3 rounded-xl border-2 shadow-xl font-bold text-2xl sm:text-3xl text-gray-700 dark:text-gray-100 dark:bg-gray-800 bg-white break-words max-w-[14rem] border-gray-100 dark:border-gray-600 cursor-grabbing scale-105">
+      <ItemVisual item={item} />
+    </div>
   )
 }
 
@@ -115,6 +135,7 @@ export default function GroupSortingGame({ data: categories, onComplete }) {
   const [won, setWon] = useState(false)
   const [modalDismissed, setModalDismissed] = useState(false)
   const [lastWasWrong, setLastWasWrong] = useState(false)
+  const [activeId, setActiveId] = useState(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -125,13 +146,24 @@ export default function GroupSortingGame({ data: categories, onComplete }) {
     return allItems.filter((item) => (placement[item.id] || 'pool') === zoneId)
   }
 
+  function handleDragStart(event) {
+    setActiveId(event.active.id)
+  }
+
   function handleDragEnd(event) {
     const { active, over } = event
+    setActiveId(null)
     if (!over || celebrating) return
     setChecked(false)
     setLastWasWrong(false)
     setPlacement((prev) => ({ ...prev, [active.id]: over.id }))
   }
+
+  function handleDragCancel() {
+    setActiveId(null)
+  }
+
+  const activeItem = activeId ? allItems.find((item) => item.id === activeId) : null
 
   function celebrateWin() {
     setChecked(true)
@@ -181,13 +213,14 @@ export default function GroupSortingGame({ data: categories, onComplete }) {
     setWon(false)
     setModalDismissed(false)
     setLastWasWrong(false)
+    setActiveId(null)
   }
 
   return (
     <motion.div dir="rtl" animate={controls} className="max-w-3xl mx-auto p-4 sm:p-6 flex flex-col gap-4">
       <p className="text-center text-gray-500 dark:text-gray-400">{t('groupSortingInstruction')}</p>
 
-      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
         {/* Pool zone deliberately neutral/gray — reads as "not yet sorted",
             distinct from the colorful category bins below. */}
         <div className="min-h-[110px] rounded-3xl p-4 border-4 border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 transition">
@@ -238,6 +271,10 @@ export default function GroupSortingGame({ data: categories, onComplete }) {
             )
           })}
         </div>
+
+        <DragOverlay dropAnimation={{ duration: 150, easing: 'ease-out' }}>
+          {activeItem ? <DragOverlayItem item={activeItem} /> : null}
+        </DragOverlay>
       </DndContext>
 
       <div className="flex flex-col items-center gap-2.5 w-full">

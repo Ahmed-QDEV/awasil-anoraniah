@@ -103,7 +103,7 @@ export const translations = {
     gameTypeMemoryMatch: 'التطابق',
     gameTypeOrdering: 'الترتيب',
     gameTypePuzzle: 'البزل',
-    gameTypeAnagram: 'إعادة ترتيب الأحرف',
+    gameTypeAnagram: 'تهجئة الأحرف',
     gameTypeGroupSorting: 'فرز المجموعات',
     gameTypeFindMatch: 'العثور على المطابق',
     gameTypeEquation: 'تكوين',

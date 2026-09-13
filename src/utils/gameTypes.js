@@ -68,7 +68,7 @@ export const GAME_TYPES = {
     pill: 'bg-violet-200 text-violet-800',
   },
   Anagram: {
-    label: 'إعادة ترتيب الأحرف',
+    label: 'تهجئة الأحرف',
     hex: '#f59e0b', // used as the raw color source for animated-background particles/letters
     labelKey: 'gameTypeAnagram',
     icon: Shuffle,

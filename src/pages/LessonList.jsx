@@ -22,7 +22,7 @@ function sortWithQuickTestLast(lessonList) {
   })
 }
 
-function LessonCard({ lesson, index, onSelect, isComplete }) {
+function LessonCard({ lesson, number, index, onSelect, isComplete }) {
   const { t } = useTranslation()
   const meta = GAME_TYPES[lesson.gameType]
   const Icon = meta?.icon || BookOpen
@@ -66,7 +66,16 @@ function LessonCard({ lesson, index, onSelect, isComplete }) {
         >
           <Icon className="w-6 h-6" />
         </span>
-        <h3 className="text-lg font-extrabold line-clamp-2 leading-snug">{lesson.lessonName}</h3>
+        <h3 className="text-lg font-extrabold line-clamp-2 leading-snug">
+          {/* Global sequential number — position across the ENTIRE
+              catalog (all categories, in their fixed CATEGORIES order),
+              not just within this category or the current filter. Kept
+              stable regardless of the category filter dropdown: it's
+              precomputed once over the full unfiltered list (see
+              `lessonNumbers` below), not re-derived from whatever subset
+              happens to be visible right now. */}
+          {number}. {lesson.lessonName}
+        </h3>
       </div>
 
       <p className={`text-sm ${isLightText ? 'text-white/80' : 'text-gray-800/70'}`}>
@@ -106,6 +115,23 @@ export default function LessonList({ lessons, onSelectLesson, chromeProps, isLes
   }, [lessons])
 
   const visibleCategories = categoryFilter === 'all' ? CATEGORIES : [categoryFilter]
+
+  // Global sequential numbering: always computed over ALL categories in
+  // their fixed order (never just `visibleCategories`), so a lesson's
+  // number stays the same no matter what the category filter is set to —
+  // e.g. lesson #7 is always #7, whether you're viewing "all" or just its
+  // own category filtered down to it.
+  const lessonNumbers = useMemo(() => {
+    const map = new Map()
+    let n = 1
+    CATEGORIES.forEach((cat) => {
+      ;(lessonsByCategory.get(cat) || []).forEach((lesson) => {
+        map.set(lesson.id, n)
+        n += 1
+      })
+    })
+    return map
+  }, [lessonsByCategory])
 
   return (
     <div className="relative">
@@ -162,6 +188,7 @@ export default function LessonList({ lessons, onSelectLesson, chromeProps, isLes
                         <LessonCard
                           key={lesson.id}
                           lesson={lesson}
+                          number={lessonNumbers.get(lesson.id)}
                           index={i}
                           onSelect={onSelectLesson}
                           isComplete={isLessonComplete}

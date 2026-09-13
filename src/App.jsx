@@ -74,7 +74,42 @@ export default function App() {
   // nothing to scroll on a short page) — so by the time the player comes
   // back, that position is already lost. Saved right before leaving the
   // list, restored right after it's back.
-  const savedScrollRef = useRef(0)
+  //
+  // Kept in a ref (survives re-renders without re-triggering effects) AND
+  // mirrored into sessionStorage, so the position also survives a hard
+  // reload or the mobile browser discarding/recreating the page (e.g. tab
+  // switches, iOS Safari's aggressive background-tab reloads) while the
+  // player is mid-game — a plain in-memory ref alone doesn't survive that.
+  const SCROLL_KEY = 'lessonListScrollY'
+  const savedScrollRef = useRef(null)
+  // Lazy, one-time-only init (guarded by the null sentinel) — useRef's
+  // own initial-value argument re-evaluates on every render even though
+  // only the very first evaluation is actually kept, so without this
+  // guard every re-render would re-read sessionStorage for no reason.
+  if (savedScrollRef.current === null) {
+    savedScrollRef.current = 0
+    try {
+      const stored = sessionStorage.getItem(SCROLL_KEY)
+      if (stored) savedScrollRef.current = Number(stored) || 0
+    } catch {
+      /* non-fatal — sessionStorage may be unavailable (private mode, etc.) */
+    }
+  }
+
+  // The browser's OWN native scroll restoration (on back/forward) actively
+  // fights with the manual restore below on some mobile browsers — it can
+  // jump the page AFTER our effect already ran, undoing it. Disabling it
+  // once, for the life of the app, hands scroll position entirely over to
+  // the logic here.
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      const previous = window.history.scrollRestoration
+      window.history.scrollRestoration = 'manual'
+      return () => {
+        window.history.scrollRestoration = previous
+      }
+    }
+  }, [])
 
   // Support browser back/forward between the lesson list and a game.
   useEffect(() => {
@@ -87,17 +122,51 @@ export default function App() {
 
   // Restore the saved scroll position once we're back on the lesson list,
   // and reset the document title/meta back to the app defaults.
+  //
+  // A single requestAnimationFrame isn't reliable enough on its own: the
+  // list's real height (images, staggered card entrance animations, web
+  // fonts) can still be settling for a few frames after mount, especially
+  // on slower mobile devices — scrolling too early clamps to whatever
+  // (still-short) height existed at that instant, silently failing. This
+  // instead retries across several animation frames, re-applying the
+  // target scroll position each time until the document is tall enough to
+  // actually reach it (or a small frame budget runs out, as a safety net
+  // so it can never spin forever).
   useEffect(() => {
-    if (currentLessonId) return
-    const raf = requestAnimationFrame(() => {
-      window.scrollTo(0, savedScrollRef.current)
-    })
+    if (currentLessonId) {
+      updateDocumentMeta({
+        title: t('appName'),
+        description: t('appName'),
+        image: `${window.location.origin}/icon-512.png`,
+      })
+      return
+    }
+
+    const target = savedScrollRef.current
+    let frame = null
+    let attempts = 0
+    const MAX_ATTEMPTS = 30 // ~0.5s at 60fps — comfortably covers layout settling
+
+    function tryRestore() {
+      attempts += 1
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      window.scrollTo(0, Math.min(target, Math.max(maxScroll, 0)))
+      const closeEnough = Math.abs(window.scrollY - Math.min(target, Math.max(maxScroll, 0))) < 2
+      if (!closeEnough && attempts < MAX_ATTEMPTS) {
+        frame = requestAnimationFrame(tryRestore)
+      }
+    }
+    frame = requestAnimationFrame(tryRestore)
+
     updateDocumentMeta({
       title: t('appName'),
       description: t('appName'),
       image: `${window.location.origin}/icon-512.png`,
     })
-    return () => cancelAnimationFrame(raf)
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentLessonId])
 
@@ -139,8 +208,16 @@ export default function App() {
   function navigateToLesson(id) {
     playClick()
     if (id) {
-      // Leaving the list to play something — remember where we were.
+      // Leaving the list to play something — remember where we were, in
+      // both the ref (fast path, same session) and sessionStorage (so it
+      // survives a reload/backgrounded-tab reload while a game is open —
+      // see the scroll-restoration effect above for why that matters).
       savedScrollRef.current = window.scrollY
+      try {
+        sessionStorage.setItem(SCROLL_KEY, String(window.scrollY))
+      } catch {
+        /* non-fatal */
+      }
     }
     const url = new URL(window.location.href)
     if (id) url.searchParams.set('lesson', id)
