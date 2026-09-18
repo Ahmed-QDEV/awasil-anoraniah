@@ -17,11 +17,11 @@ const SIZE_OPTIONS = [
 
 // data: array of pairs [{ id, card1: {type, content}, card2 }] — see
 // src/data/lessons.js
-export default function MemoryMatchGame({ data: pairs, onComplete }) {
+export default function MemoryMatchGame({ data: pairs, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const game = useMemoryGame(pairs)
-  const [cardSize, setCardSize] = useState(() => localStorage.getItem('cardSize') || 'medium')
+  const [cardSize, setCardSize] = useState(() => localStorage.getItem('cardSize') || 'small')
 
   // Reveal-all-then-hide: show every card face-up for a few seconds so the
   // child can memorize the board, then flip them all down together to
@@ -153,6 +153,7 @@ export default function MemoryMatchGame({ data: pairs, onComplete }) {
           onRestart={handleRestart}
           restartLabel={t('playAgain')}
           onClose={() => setModalDismissed(true)}
+          secondaryAction={secondaryAction}
           accentClass="bg-emerald-500 hover:bg-emerald-600"
         />
       )}

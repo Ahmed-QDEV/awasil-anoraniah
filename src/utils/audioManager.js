@@ -68,9 +68,16 @@ const AMBIENCE_FALLBACK_PEAK = 0.05
 
 function readStoredMuted() {
   try {
-    return localStorage.getItem(MUTE_STORAGE_KEY) === 'true'
+    const stored = localStorage.getItem(MUTE_STORAGE_KEY)
+    // No stored preference yet (first-ever visit) — default to MUTED.
+    // Only an explicit prior toggle (either value, once actually stored)
+    // overrides this; distinguished from "false" via the null check,
+    // since localStorage.getItem() returns null for a key that was never
+    // set at all, not the string 'false'.
+    if (stored === null) return true
+    return stored === 'true'
   } catch {
-    return false
+    return true
   }
 }
 

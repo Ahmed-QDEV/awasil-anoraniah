@@ -157,7 +157,7 @@ function PoolZone({ tiles, wrongFlash, celebrating, disabled, onActivate }) {
 // src/data/lessons.js. Played one equation at a time: move the 3 shuffled
 // tiles (part1/part2/result) into their matching slots — by tap OR drag —
 // to complete it.
-export default function EquationGame({ data: equations, onComplete }) {
+export default function EquationGame({ data: equations, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -360,6 +360,7 @@ export default function EquationGame({ data: equations, onComplete }) {
           subtitle={t('equationWinSubtitle', { count: equations.length })}
           onRestart={handleRestart}
           onClose={() => setModalDismissed(true)}
+          secondaryAction={secondaryAction}
           accentClass="bg-indigo-500 hover:bg-indigo-600"
         />
       )}

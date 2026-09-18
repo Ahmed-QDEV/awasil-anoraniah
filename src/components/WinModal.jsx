@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { PartyPopper, Eye } from 'lucide-react'
+import { PartyPopper, ArrowLeft } from 'lucide-react'
 import { TAP_BOUNCE, HOVER_BOUNCE, SPRING_BOUNCE } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 
@@ -8,10 +8,19 @@ export default function WinModal({
   subtitle,
   onRestart,
   restartLabel,
-  // Called when the user wants to dismiss the modal WITHOUT restarting —
-  // e.g. to look at their completed puzzle/board. Optional: if omitted,
-  // the modal has no dismiss affordance (restart is the only way out).
+  // Dismiss-only — closes the modal (e.g. via a backdrop click) so the
+  // player can look at their finished board, WITHOUT itself rendering any
+  // button. Optional: if omitted, the backdrop simply isn't clickable to
+  // dismiss (restart/secondaryAction remain the only ways out).
   onClose,
+  // The "what's next" button — { label, onClick }. Normally "المرحلة
+  // التالية" (next lesson in this category) or "الدرس التالي - <category>"
+  // (this was the category's last lesson, so it's the next category
+  // instead) — see getNextAfterLesson() in lessonOrdering.js, wired up in
+  // App.jsx/GameContainer.jsx. Omitted entirely (no button rendered) once
+  // there's truly nothing left to advance to (the very last lesson of the
+  // very last category).
+  secondaryAction,
   // Per-game accent (e.g. 'bg-emerald-500 hover:bg-emerald-600') — the win
   // button deliberately does NOT use the global theme color, matching the
   // rest of that game's color identity instead. Falls back to a neutral,
@@ -50,15 +59,15 @@ export default function WinModal({
             {resolvedRestartLabel}
           </motion.button>
 
-          {onClose && (
+          {secondaryAction && (
             <motion.button
               whileTap={TAP_BOUNCE}
               whileHover={HOVER_BOUNCE}
               transition={SPRING_BOUNCE}
-              onClick={onClose}
+              onClick={secondaryAction.onClick}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-200 font-bold transition-colors"
             >
-              <Eye className="w-4 h-4" /> {t('viewBoard')}
+              <ArrowLeft className="w-4 h-4" /> {secondaryAction.label}
             </motion.button>
           )}
         </div>

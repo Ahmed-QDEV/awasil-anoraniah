@@ -45,7 +45,7 @@ function buildChoices(questions, index) {
 
 // data: array of { id, prompt: {type, content}, answer: {type, content} }
 // — see src/data/lessons.js
-export default function FindMatchGame({ data: questions, onComplete }) {
+export default function FindMatchGame({ data: questions, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -205,6 +205,7 @@ export default function FindMatchGame({ data: questions, onComplete }) {
           subtitle={t('findMatchWinSubtitle', { score, count: questions.length })}
           onRestart={handleRestart}
           onClose={() => setModalDismissed(true)}
+          secondaryAction={secondaryAction}
           accentClass="bg-rose-500 hover:bg-rose-600"
         />
       )}

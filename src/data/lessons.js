@@ -14,11 +14,10 @@ import { normalizeLessons } from '../utils/gameData.js'
 
 const rawLessons = [
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم الأول: الحروف الهجائية المفردة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: اسم الحرف ↔ شكل الحرف (5 مراحل)
   {
     id: 'l1a-mufrada-match-1',
     lessonName: 'التطابق: من ألف إلى خا',
@@ -34,62 +33,6 @@ const rawLessons = [
       { card1: { content: 'خا' }, card2: { content: 'خ' } },
     ],
   },
-  {
-    id: 'l1a-mufrada-match-2',
-    lessonName: 'التطابق: من دال إلى شين',
-    category: 'الحروف الهجائية المفردة',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'دال' }, card2: { content: 'د' } },
-      { card1: { content: 'ذال' }, card2: { content: 'ذ' } },
-      { card1: { content: 'را' }, card2: { content: 'ر' } },
-      { card1: { content: 'زا' }, card2: { content: 'ز' } },
-      { card1: { content: 'سين' }, card2: { content: 'س' } },
-      { card1: { content: 'شين' }, card2: { content: 'ش' } },
-    ],
-  },
-  {
-    id: 'l1a-mufrada-match-3',
-    lessonName: 'التطابق: من صاد إلى غين',
-    category: 'الحروف الهجائية المفردة',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'صاد' }, card2: { content: 'ص' } },
-      { card1: { content: 'ضاد' }, card2: { content: 'ض' } },
-      { card1: { content: 'طا' }, card2: { content: 'ط' } },
-      { card1: { content: 'ظا' }, card2: { content: 'ظ' } },
-      { card1: { content: 'عين' }, card2: { content: 'ع' } },
-      { card1: { content: 'غين' }, card2: { content: 'غ' } },
-    ],
-  },
-  {
-    id: 'l1a-mufrada-match-4',
-    lessonName: 'التطابق: من فا إلى نون',
-    category: 'الحروف الهجائية المفردة',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'فا' }, card2: { content: 'ف' } },
-      { card1: { content: 'قاف' }, card2: { content: 'ق' } },
-      { card1: { content: 'كاف' }, card2: { content: 'ك' } },
-      { card1: { content: 'لام' }, card2: { content: 'ل' } },
-      { card1: { content: 'ميم' }, card2: { content: 'م' } },
-      { card1: { content: 'نون' }, card2: { content: 'ن' } },
-    ],
-  },
-  {
-    id: 'l1a-mufrada-match-5',
-    lessonName: 'التطابق: ها، واو، يا، همزة',
-    category: 'الحروف الهجائية المفردة',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'ها' }, card2: { content: 'ه' } },
-      { card1: { content: 'واو' }, card2: { content: 'و' } },
-      { card1: { content: 'يا' }, card2: { content: 'ي' } },
-      { card1: { content: 'همزة' }, card2: { content: 'ء' } },
-    ],
-  },
-
-  // ب. فرز المجموعات: مفخمة vs مرققة
   {
     id: 'l1b-mufrada-fara',
     lessonName: 'فرز الحروف: المفخمة والمرققة',
@@ -112,8 +55,6 @@ const rawLessons = [
       },
     ],
   },
-
-  // ج. ترتيب الحروف أبجدياً (5 مراحل)
   {
     id: 'l1c-mufrada-order-1',
     lessonName: 'ترتيب الحروف: من ألف إلى ثا',
@@ -121,6 +62,20 @@ const rawLessons = [
     gameType: 'Ordering',
     data: [
       { content: 'ا' }, { content: 'ب' }, { content: 'ت' }, { content: 'ث' },
+    ],
+  },
+  {
+    id: 'l1a-mufrada-match-2',
+    lessonName: 'التطابق: من دال إلى شين',
+    category: 'الحروف الهجائية المفردة',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'دال' }, card2: { content: 'د' } },
+      { card1: { content: 'ذال' }, card2: { content: 'ذ' } },
+      { card1: { content: 'را' }, card2: { content: 'ر' } },
+      { card1: { content: 'زا' }, card2: { content: 'ز' } },
+      { card1: { content: 'سين' }, card2: { content: 'س' } },
+      { card1: { content: 'شين' }, card2: { content: 'ش' } },
     ],
   },
   {
@@ -134,6 +89,20 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l1a-mufrada-match-3',
+    lessonName: 'التطابق: من صاد إلى غين',
+    category: 'الحروف الهجائية المفردة',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'صاد' }, card2: { content: 'ص' } },
+      { card1: { content: 'ضاد' }, card2: { content: 'ض' } },
+      { card1: { content: 'طا' }, card2: { content: 'ط' } },
+      { card1: { content: 'ظا' }, card2: { content: 'ظ' } },
+      { card1: { content: 'عين' }, card2: { content: 'ع' } },
+      { card1: { content: 'غين' }, card2: { content: 'غ' } },
+    ],
+  },
+  {
     id: 'l1c-mufrada-order-3',
     lessonName: 'ترتيب الحروف: من را إلى ضاد',
     category: 'الحروف الهجائية المفردة',
@@ -141,6 +110,20 @@ const rawLessons = [
     data: [
       { content: 'ر' }, { content: 'ز' }, { content: 'س' },
       { content: 'ش' }, { content: 'ص' }, { content: 'ض' },
+    ],
+  },
+  {
+    id: 'l1a-mufrada-match-4',
+    lessonName: 'التطابق: من فا إلى نون',
+    category: 'الحروف الهجائية المفردة',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'فا' }, card2: { content: 'ف' } },
+      { card1: { content: 'قاف' }, card2: { content: 'ق' } },
+      { card1: { content: 'كاف' }, card2: { content: 'ك' } },
+      { card1: { content: 'لام' }, card2: { content: 'ل' } },
+      { card1: { content: 'ميم' }, card2: { content: 'م' } },
+      { card1: { content: 'نون' }, card2: { content: 'ن' } },
     ],
   },
   {
@@ -154,6 +137,18 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l1a-mufrada-match-5',
+    lessonName: 'التطابق: ها، واو، يا، همزة',
+    category: 'الحروف الهجائية المفردة',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'ها' }, card2: { content: 'ه' } },
+      { card1: { content: 'واو' }, card2: { content: 'و' } },
+      { card1: { content: 'يا' }, card2: { content: 'ي' } },
+      { card1: { content: 'همزة' }, card2: { content: 'ء' } },
+    ],
+  },
+  {
     id: 'l1c-mufrada-order-5',
     lessonName: 'ترتيب الحروف: من كاف إلى يا',
     category: 'الحروف الهجائية المفردة',
@@ -164,11 +159,10 @@ const rawLessons = [
     ],
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم الثاني: الحروف الهجائية المركبة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. العثور على التطابق: ربط السمع بالكتابة
   {
     id: 'l2a-murakkaba-findmatch',
     lessonName: 'العثور على التطابق: الحروف المركبة',
@@ -202,10 +196,6 @@ const rawLessons = [
       },
     ],
   },
-
-  // ب. تهجئة أسماء الحروف المركبة — دروس الترتيب الأربعة (2-5) أُدمجت في
-  // درس واحد من نوع Anagram: كل اسم حرف مركّب (با، نون، لام...) يصبح كلمة
-  // مستقلة يهجّئها اللاعب بترتيب حروفها.
   {
     id: 'l2b-murakkaba-anagram-merged',
     lessonName: 'تهجئة: أسماء الحروف المركبة',
@@ -219,11 +209,10 @@ const rawLessons = [
     ],
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم الثالث: الحروف المقطعة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. العثور على المطابق: صوت مقطع ↔ نص مقطع
   {
     id: 'l3a-muqattaa-findmatch',
     lessonName: 'العثور على المطابق: الحروف المقطعة',
@@ -233,7 +222,7 @@ const rawLessons = [
       {
         prompt: { type: 'audio', content: '/media/l3_tasm.mp3' },
         answer: { content: 'طسٓمٓ' },
-        wrongOptions: [{ content: 'طه' }, { content: 'ٓيس' }, { content: 'كٓهيعٓصٓ' }],
+        wrongOptions: [{ content: 'طه' }, { content: 'يسٓ' }, { content: 'كٓهيعٓصٓ' }],
       },
       {
         prompt: { type: 'audio', content: '/media/l3_alif_lam_mim_ra.mp3' },
@@ -257,8 +246,6 @@ const rawLessons = [
       },
     ],
   },
-
-  // ب. ألعاب Puzzle — صور للحروف المقطعة
   {
     id: 'l3b-muqattaa-puzzle-1',
     lessonName: 'لغز الحروف المقطعة ١',
@@ -274,11 +261,10 @@ const rawLessons = [
     data: { imageUrl: '/media/l3b_puzzle_ain_seen_qaf.png' },
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم الرابع: الحروف المتحركة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: إتقان رؤية الحرف المتحرك (5 مراحل)
   {
     id: 'l4a-mutaharrika-match-1',
     lessonName: 'التطابق: الحروف المتحركة ١',
@@ -293,6 +279,37 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l4b-mutaharrika-takween-verbal',
+    lessonName: 'التكوين: الحرف + الحركة (لفظي)',
+    category: 'الحروف المتحركة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'با', part2: 'فتحة', result: 'بَ' },
+      { part1: 'با', part2: 'ضمة', result: 'بُ' },
+      { part1: 'با', part2: 'كسرة', result: 'بِ' },
+      { part1: 'تا', part2: 'فتحة', result: 'تَ' },
+      { part1: 'تا', part2: 'ضمة', result: 'تُ' },
+      { part1: 'تا', part2: 'كسرة', result: 'تِ' },
+      { part1: 'ثا', part2: 'فتحة', result: 'ثَ' },
+      { part1: 'ثا', part2: 'ضمة', result: 'ثُ' },
+      { part1: 'ثا', part2: 'كسرة', result: 'ثِ' },
+    ],
+  },
+  {
+    id: 'l4d-mutaharrika-anagram-merged',
+    lessonName: 'تهجئة: كلمات من القرآن',
+    category: 'الحروف المتحركة',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['لَ', 'نُ', 'بِ', 'ذَ'] },
+      { blocks: ['حُ', 'طَ', 'مَ', 'ةِ'] },
+      { blocks: ['مَ', 'لِ', 'كِ'] },
+      { blocks: ['عَ', 'قَ', 'بَ', 'ةُ'] },
+      { blocks: ['قُ', 'تِ', 'لَ'] },
+      { blocks: ['ثُ', 'لُ', 'ثَ', 'يِ'] },
+    ],
+  },
+  {
     id: 'l4a-mutaharrika-match-2',
     lessonName: 'التطابق: الحروف المتحركة ٢',
     category: 'الحروف المتحركة',
@@ -303,6 +320,23 @@ const rawLessons = [
       { card1: { content: 'كُ' }, card2: { content: 'كُ' } },
       { card1: { content: 'لَ' }, card2: { content: 'لَ' } },
       { card1: { content: 'ءِ' }, card2: { content: 'ءِ' } },
+    ],
+  },
+  {
+    id: 'l4b-mutaharrika-takween-written',
+    lessonName: 'التكوين: الحرف + الحركة (رسمي)',
+    category: 'الحروف المتحركة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'ب', part2: 'َ', result: 'بَ' },
+      { part1: 'ب', part2: 'ُ', result: 'بُ' },
+      { part1: 'ب', part2: 'ِ', result: 'بِ' },
+      { part1: 'ت', part2: 'َ', result: 'تَ' },
+      { part1: 'ت', part2: 'ُ', result: 'تُ' },
+      { part1: 'ت', part2: 'ِ', result: 'تِ' },
+      { part1: 'ث', part2: 'َ', result: 'ثَ' },
+      { part1: 'ث', part2: 'ُ', result: 'ثُ' },
+      { part1: 'ث', part2: 'ِ', result: 'ثِ' },
     ],
   },
   {
@@ -344,44 +378,6 @@ const rawLessons = [
       { card1: { content: 'مُ' }, card2: { content: 'مُ' } },
     ],
   },
-
-
-  {
-    id: 'l4b-mutaharrika-takween-verbal',
-    lessonName: 'التكوين: الحرف + الحركة (لفظي)',
-    category: 'الحروف المتحركة',
-    gameType: 'Equation',
-    data: [
-      { part1: 'با', part2: 'فتحة', result: 'بَ' },
-      { part1: 'با', part2: 'ضمة', result: 'بُ' },
-      { part1: 'با', part2: 'كسرة', result: 'بِ' },
-      { part1: 'تا', part2: 'فتحة', result: 'تَ' },
-      { part1: 'تا', part2: 'ضمة', result: 'تُ' },
-      { part1: 'تا', part2: 'كسرة', result: 'تِ' },
-      { part1: 'ثا', part2: 'فتحة', result: 'ثَ' },
-      { part1: 'ثا', part2: 'ضمة', result: 'ثُ' },
-      { part1: 'ثا', part2: 'كسرة', result: 'ثِ' },
-    ],
-  },
-  {
-    id: 'l4b-mutaharrika-takween-written',
-    lessonName: 'التكوين: الحرف + الحركة (رسمي)',
-    category: 'الحروف المتحركة',
-    gameType: 'Equation',
-    data: [
-      { part1: 'ب', part2: 'َ', result: 'بَ' },
-      { part1: 'ب', part2: 'ُ', result: 'بُ' },
-      { part1: 'ب', part2: 'ِ', result: 'بِ' },
-      { part1: 'ت', part2: 'َ', result: 'تَ' },
-      { part1: 'ت', part2: 'ُ', result: 'تُ' },
-      { part1: 'ت', part2: 'ِ', result: 'تِ' },
-      { part1: 'ث', part2: 'َ', result: 'ثَ' },
-      { part1: 'ث', part2: 'ُ', result: 'ثُ' },
-      { part1: 'ث', part2: 'ِ', result: 'ثِ' },
-    ],
-  },
-
-  // ج. الاختبار السريع: تمييز صوتي سريع
   {
     id: 'l4c-mutaharrika-quicktest',
     lessonName: 'اختبار سريع: تمييز الحروف المتحركة',
@@ -421,28 +417,10 @@ const rawLessons = [
     ],
   },
 
-  // د. تهجئة أحرف الكلمات: كلمات من القرآن — دمج الدروس الستة (7-12) في
-  // درس واحد يعرض الكلمات الست بالتتابع.
-  {
-    id: 'l4d-mutaharrika-anagram-merged',
-    lessonName: 'تهجئة: كلمات من القرآن',
-    category: 'الحروف المتحركة',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['لَ', 'نُ', 'بِ', 'ذَ'] },
-      { blocks: ['حُ', 'طَ', 'مَ', 'ةِ'] },
-      { blocks: ['مَ', 'لِ', 'كِ'] },
-      { blocks: ['عَ', 'قَ', 'بَ', 'ةُ'] },
-      { blocks: ['قُ', 'تِ', 'لَ'] },
-      { blocks: ['ثُ', 'لُ', 'ثَ', 'يِ'] },
-    ],
-  },
-
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم الخامس: الحروف المنونة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: إتقان رؤية الحرف المنون (5 مراحل)
   {
     id: 'l5a-munawwana-match-1',
     lessonName: 'التطابق: الحروف المنونة ١',
@@ -457,6 +435,56 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l5b-munawwana-anagram-1',
+    lessonName: 'ترتيب:أحرف كلمات منونة من القرآن 1',
+    category: 'الحروف المنونة',
+    gameType: 'Anagram',
+    data: [{ blocks: ['عَ', 'لَ', 'قٍ'] }, { blocks: ['قَ', 'سَ', 'مٌ'] }, { blocks: ['لُ', 'بَ', 'دً', 'ا'] }, { blocks: ['شُ', 'عَ', 'بٍ'] }],
+  },
+  {
+    id: 'l5c-munawwana-fara-1',
+    lessonName: 'فرز التنوين ١',
+    category: 'الحروف المنونة',
+    gameType: 'GroupSorting',
+    data: [
+      {
+        name: 'فتحتين',
+        items: [
+          { content: 'غًا' }, { content: 'سًا' },
+          { content: 'ذًا' }, { content: 'ثًا' },
+        ],
+      },
+      {
+        name: 'كسرتين',
+        items: [
+          { content: 'عٍ' }, { content: 'ضٍ' },
+          { content: 'زٍ' }, { content: 'تٍ' },
+        ],
+      },
+      {
+        name: 'ضمتين',
+        items: [
+          { content: 'شٌ' }, { content: 'صٌ' }, { content: 'طٌ' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'l5e-munawwana-takween',
+    lessonName: 'تهجئة الحروف المنونة',
+    category: 'الحروف المنونة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'بَـ', part2: 'نْ', result: 'بًا' },
+      { part1: 'سِـ', part2: 'نْ', result: 'سٍ' },
+      { part1: 'نُـ', part2: 'نْ', result: 'نٌ' },
+      { part1: 'طَ', part2: 'نْ', result: 'طًا' },
+      { part1: 'فِـ', part2: 'نْ', result: 'فٍ' },
+      { part1: 'وَ', part2: 'نْ', result: 'وًا' },
+      { part1: 'قُـ', part2: 'نْ', result: 'قٌ' },
+    ],
+  },
+  {
     id: 'l5a-munawwana-match-2',
     lessonName: 'التطابق: الحروف المنونة ٢',
     category: 'الحروف المنونة',
@@ -467,6 +495,42 @@ const rawLessons = [
       { card1: { content: 'يٍ' }, card2: { content: 'يٍ' } },
       { card1: { content: 'مٌ' }, card2: { content: 'مٌ' } },
       { card1: { content: 'ثًا' }, card2: { content: 'ثًا' } },
+    ],
+  },
+  {
+    id: 'l5b-munawwana-anagram-2',
+    lessonName: 'ترتيب:أحرف كلمات منونة من القرآن 2',
+    category: 'الحروف المنونة',
+    gameType: 'Anagram',
+    data: [{ blocks: ['طَ', 'بَ', 'قً', 'ا'] }, { blocks: ['كُ', 'فُ', 'وً', 'ا'] }, { blocks: ['كَ', 'ذِ', 'بً', 'ا'] }, { blocks: ['غَ', 'بَ', 'رَ', 'ةٌ'] }],
+  },
+  {
+    id: 'l5c-munawwana-fara-2',
+    lessonName: 'فرز التنوين ٢',
+    category: 'الحروف المنونة',
+    gameType: 'GroupSorting',
+    data: [
+      {
+        name: 'فتحتين',
+        items: [
+          { content: 'نًا' }, { content: 'قًا' },
+          { content: 'وًا' }, { content: 'لًا' }, { content: 'ظًا' },
+        ],
+      },
+      {
+        name: 'كسرتين',
+        items: [
+          { content: 'رٍ' },
+          { content: 'بٍ' }, { content: 'فٍ' },
+        ],
+      },
+      {
+        name: 'ضمتين',
+        items: [
+          { content: 'مٌ' }, { content: 'جٌ' },
+          { content: 'كٌ' }, { content: 'ءٌ' },
+        ],
+      },
     ],
   },
   {
@@ -508,83 +572,6 @@ const rawLessons = [
       { card1: { content: 'ذًا' }, card2: { content: 'ذًا' } },
     ],
   },
-
-  // ب. ترتيب أحرف كلمات منونة من القرآن
-  {
-    id: 'l5b-munawwana-anagram-1',
-    lessonName: 'ترتيب:أحرف كلمات منونة من القرآن 1',
-    category: 'الحروف المنونة',
-    gameType: 'Anagram',
-    data: [{ blocks: ['عَ', 'لَ', 'قٍ'] }, { blocks: ['قَ', 'سَ', 'مٌ'] }, { blocks: ['لُ', 'بَ', 'دً', 'ا'] }, { blocks: ['شُ', 'عَ', 'بٍ'] }],
-  },
-  {
-    id: 'l5b-munawwana-anagram-2',
-    lessonName: 'ترتيب:أحرف كلمات منونة من القرآن 2',
-    category: 'الحروف المنونة',
-    gameType: 'Anagram',
-    data: [{ blocks: ['طَ', 'بَ', 'قً', 'ا'] }, { blocks: ['كُ', 'فُ', 'وً', 'ا'] }, { blocks: ['كَ', 'ذِ', 'بً', 'ا'] }, { blocks: ['غَ', 'بَ', 'رَ', 'ةٌ'] }],
-  },
-
-  // ج. فرز المجموعات: تصنيف التنوين
-  {
-    id: 'l5c-munawwana-fara-1',
-    lessonName: 'فرز التنوين ١',
-    category: 'الحروف المنونة',
-    gameType: 'GroupSorting',
-    data: [
-      {
-        name: 'فتحتين',
-        items: [
-          { content: 'غًا' }, { content: 'سًا' },
-          { content: 'ذًا' }, { content: 'ثًا' },
-        ],
-      },
-      {
-        name: 'كسرتين',
-        items: [
-          { content: 'عٍ' }, { content: 'ضٍ' },
-          { content: 'زٍ' }, { content: 'تٍ' },
-        ],
-      },
-      {
-        name: 'ضمتين',
-        items: [
-          { content: 'شٌ' }, { content: 'صٌ' }, { content: 'طٌ' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'l5c-munawwana-fara-2',
-    lessonName: 'فرز التنوين ٢',
-    category: 'الحروف المنونة',
-    gameType: 'GroupSorting',
-    data: [
-      {
-        name: 'فتحتين',
-        items: [
-          { content: 'نًا' }, { content: 'قًا' },
-          { content: 'وًا' }, { content: 'لًا' }, { content: 'ظًا' },
-        ],
-      },
-      {
-        name: 'كسرتين',
-        items: [
-          { content: 'رٍ' },
-          { content: 'بٍ' }, { content: 'فٍ' },
-        ],
-      },
-      {
-        name: 'ضمتين',
-        items: [
-          { content: 'مٌ' }, { content: 'جٌ' },
-          { content: 'كٌ' }, { content: 'ءٌ' },
-        ],
-      },
-    ],
-  },
-
-  // د. الاختبار السريع: تمييز التنوين
   {
     id: 'l5d-munawwana-quicktest',
     lessonName: 'اختبار سريع: تمييز التنوين',
@@ -619,11 +606,10 @@ const rawLessons = [
     ],
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم السادس: الحروف الصغيرة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: إتقان رؤية الحرف + الحرف الصغير (3 مراحل)
   {
     id: 'l6a-sagheera-match-1',
     lessonName: 'التطابق: الحروف الصغيرة ١',
@@ -635,6 +621,27 @@ const rawLessons = [
       { card1: { content: 'لِۦ' }, card2: { content: 'لِۦ' } },
       { card1: { content: 'كُۥ' }, card2: { content: 'كُۥ' } },
       { card1: { content: 'فَٰ' }, card2: { content: 'فَٰ' } },
+    ],
+  },
+  {
+    id: 'l6b-sagheera-anagram-1',
+    lessonName: 'تحليل كلمات قرآنية تحتوي حروفاً صغيرة 1',
+    category: 'الحروف الصغيرة',
+    gameType: 'Anagram',
+    data: [{ blocks: ['نَٰ', 'زِ', 'عَٰ', 'تِ'] }, { blocks: ['وَٰ', 'حِ', 'دَ', 'ةٌ'] }, { blocks: ['فَ', 'جَ', 'عَ', 'لَ', 'هُ', 'ۥ'] }],
+  },
+  {
+    id: 'l6d-sagheera-takween',
+    lessonName: 'التكوين: الحرف + الحرف الصغير',
+    category: 'الحروف الصغيرة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'تَ', part2: 'ٰ', result: 'تَٰ' },
+      { part1: 'بُ', part2: 'ۥ', result: 'بُۥ' },
+      { part1: 'ثِ', part2: 'ۦ', result: 'ثِۦ' },
+      { part1: 'فَ', part2: 'ٰ', result: 'فَٰ' },
+      { part1: 'نُ', part2: 'ۥ', result: 'نُۥ' },
+      { part1: 'لِ', part2: 'ۦ', result: 'لِۦ' },
     ],
   },
   {
@@ -652,6 +659,13 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l6b-sagheera-anagram-2',
+    lessonName: 'تحليل كلمات قرآنية تحتوي حروفاً صغيرة 2',
+    category: 'الحروف الصغيرة',
+    gameType: 'Anagram',
+    data: [{ blocks: ['كَٰ', 'ذِ', 'بَ', 'ةٍ'] }, { blocks: ['رَ', 'سَٰ', 'لَٰ', 'تِ', 'هِ', 'ۦ'] }, { blocks: ['سَ', 'نَ', 'سِ', 'مُ', 'هُ', 'ۥ'] }],
+  },
+  {
     id: 'l6a-sagheera-match-3',
     lessonName: 'التطابق: الحروف الصغيرة ٣',
     category: 'الحروف الصغيرة',
@@ -665,24 +679,6 @@ const rawLessons = [
       { card1: { content: 'سُۥ' }, card2: { content: 'سُۥ' } },
     ],
   },
-
-  // ب. تحليل كلمات قرآنية تحتوي حروفاً صغيرة
-  {
-    id: 'l6b-sagheera-anagram-1',
-    lessonName: 'تحليل كلمات قرآنية تحتوي حروفاً صغيرة 1',
-    category: 'الحروف الصغيرة',
-    gameType: 'Anagram',
-    data: [{ blocks: ['نَٰ', 'زِ', 'عَٰ', 'تِ'] }, { blocks: ['وَٰ', 'حِ', 'دَ', 'ةٌ'] }, { blocks: ['فَ', 'جَ', 'عَ', 'لَ', 'هُ', 'ۥ'] }],
-  },
-  {
-    id: 'l6b-sagheera-anagram-2',
-    lessonName: 'تحليل كلمات قرآنية تحتوي حروفاً صغيرة 2',
-    category: 'الحروف الصغيرة',
-    gameType: 'Anagram',
-    data: [{ blocks: ['كَٰ', 'ذِ', 'بَ', 'ةٍ'] }, { blocks: ['رَ', 'سَٰ', 'لَٰ', 'تِ', 'هِ', 'ۦ'] }, { blocks: ['سَ', 'نَ', 'سِ', 'مُ', 'هُ', 'ۥ'] }],
-  },
-
-  // ج. الاختبار السريع: تمييز الحروف الصغيرة
   {
     id: 'l6c-sagheera-quicktest',
     lessonName: 'اختبار سريع: الحروف الصغيرة',
@@ -722,27 +718,10 @@ const rawLessons = [
     ],
   },
 
-  // د. التكوين: الحرف + الحرف الصغير = الناتج
-  {
-    id: 'l6d-sagheera-takween',
-    lessonName: 'التكوين: الحرف + الحرف الصغير',
-    category: 'الحروف الصغيرة',
-    gameType: 'Equation',
-    data: [
-      { part1: 'تَ', part2: 'ٰ', result: 'تَٰ' },
-      { part1: 'بُ', part2: 'ۥ', result: 'بُۥ' },
-      { part1: 'ثِ', part2: 'ۦ', result: 'ثِۦ' },
-      { part1: 'فَ', part2: 'ٰ', result: 'فَٰ' },
-      { part1: 'نُ', part2: 'ۥ', result: 'نُۥ' },
-      { part1: 'لِ', part2: 'ۦ', result: 'لِۦ' },
-    ],
-  },
-
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم السابع: الحروف المدية
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: إتقان رؤية الحرف المدي (2 مراحل)
   {
     id: 'l7a-maddiya-match-1',
     lessonName: 'التطابق: الحروف المدية ١',
@@ -757,22 +736,6 @@ const rawLessons = [
       { card1: { content: 'دِي' }, card2: { content: 'دِي' } },
     ],
   },
-  {
-    id: 'l7a-maddiya-match-2',
-    lessonName: 'التطابق: الحروف المدية ٢',
-    category: 'الحروف المدية',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'زُو' }, card2: { content: 'زُو' } },
-      { card1: { content: 'سِي' }, card2: { content: 'سِي' } },
-      { card1: { content: 'ظِي' }, card2: { content: 'ظِي' } },
-      { card1: { content: 'ذَا' }, card2: { content: 'ذَا' } },
-      { card1: { content: 'عُو' }, card2: { content: 'عُو' } },
-      { card1: { content: 'جَا' }, card2: { content: 'جَا' } },
-    ],
-  },
-
-  // ب. فرز المجموعات: صوت طويل vs صوت قصير
   {
     id: 'l7b-maddiya-fara',
     lessonName: 'فرز: الصوت الطويل والقصير',
@@ -801,21 +764,46 @@ const rawLessons = [
       },
     ],
   },
-
-  // ج. ترتيب كلمات مدية من القرآن
   {
     id: 'l7c-maddiya-anagram-1',
     lessonName: 'ترتيب: كلمات مدية ١',
     category: 'الحروف المدية',
     gameType: 'Anagram',
     data: [
-      { blocks: ['هَ', 'ا', 'وِ', 'يَ', 'ةٍ'] },
-      { blocks: ['قَ', 'ا', 'سِ', 'طً', 'ا'] },
-      { blocks: ['رَ', 'ا', 'ضِ', 'يَ', 'ةً'] },
-      { blocks: ['أَ', 'عُ', 'و', 'ذُ'] },
-      { blocks: ['سَ', 'هْ', 'وً', 'ا'] },
-      { blocks: ['رَ', 'ضُ', 'و', 'ا'] },
-      { blocks: ['سَ', 'بَ', 'ا', 'ةٍ'] },
+      { blocks: ['هَا', 'وِ', 'يَ', 'ةٍ'] },
+      { blocks: ['قَا', 'سِ', 'طًا'] },
+      { blocks: ['رَا', 'ضِ', 'يَ', 'ةً'] },
+      { blocks: ['أَ', 'عُو', 'ذُ'] },
+      { blocks: ['رَ', 'ضُوا'] },
+      { blocks: ['سُ', 'بَا', 'ةٍ'] },
+    ],
+  },
+  {
+    id: 'l7e-maddiya-takween',
+    lessonName: 'تهجئة الحروف المدية',
+    category: 'الحروف المدية',
+    gameType: 'Equation',
+    data: [
+      { part1: 'مَـ', part2: 'ا', result: 'مَا' },
+      { part1: 'ءِ', part2: 'ي', result: 'ءِي' },
+      { part1: 'لـُ', part2: 'و', result: 'لُو' },
+      { part1: 'لَـ', part2: 'ا', result: 'لَا' },
+      { part1: 'هـِ', part2: 'ي', result: 'هِي' },
+      { part1: 'كـُ', part2: 'و', result: 'كُو' },
+    ],
+  },
+  {
+    id: 'l7a-maddiya-match-2',
+    lessonName: 'التطابق: الحروف المدية ٢',
+    category: 'الحروف المدية',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'زُو' }, card2: { content: 'زُو' } },
+      { card1: { content: 'سِي' }, card2: { content: 'سِي' } },
+      { card1: { content: 'ظِي' }, card2: { content: 'ظِي' } },
+      { card1: { content: 'ذَا' }, card2: { content: 'ذَا' } },
+      { card1: { content: 'عُو' }, card2: { content: 'عُو' } },
+      { card1: { content: 'جَا' }, card2: { content: 'جَا' } },
     ],
   },
   {
@@ -824,18 +812,15 @@ const rawLessons = [
     category: 'الحروف المدية',
     gameType: 'Anagram',
     data: [
-      { blocks: ['وُ', 'جُ', 'و', 'هٍ'] },
-      { blocks: ['أُ', 'و', 'تُ', 'و', 'ا'] },
-      { blocks: ['جُ', 'و', 'عٍ'] },
-      { blocks: ['أَ', 'كِ', 'ي', 'دُ'] },
-      { blocks: ['أَ', 'فِ', 'ي', 'مٍ'] },
-      { blocks: ['بَ', 'صِ', 'ي', 'رً', 'ا'] },
-      { blocks: ['لَ', 'كِ', 'نُ', 'و', 'دٍ'] },
-      { blocks: ['ثُ', 'بُ', 'و', 'رً', 'ا'] },
+      { blocks: ['وُ', 'جُو', 'هٌ'] },
+      { blocks: ['أُو', 'تُوا'] },
+      { blocks: ['جُو', 'عٍ'] },
+      { blocks: ['أَ', 'كِي', 'دُ'] },
+      { blocks: ['بَ', 'صِي', 'رًا'] },
+      { blocks: ['لَ', 'كَ', 'نُو', 'دٍ'] },
+      { blocks: ['ثُ', 'بُو', 'رًا'] },
     ],
   },
-
-  // د. الاختبار السريع: تمييز المد
   {
     id: 'l7d-maddiya-quicktest',
     lessonName: 'اختبار سريع: تمييز المد',
@@ -870,11 +855,10 @@ const rawLessons = [
     ],
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم الثامن: حرفا اللين
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: إتقان رؤية حرفي اللين (٣ مراحل)
   {
     id: 'l8a-layyin-match-1',
     lessonName: 'التطابق: حرفا اللين ١',
@@ -890,38 +874,6 @@ const rawLessons = [
       { card1: { content: 'تٌ' }, card2: { content: 'تٌ' } },
     ],
   },
-  {
-    id: 'l8a-layyin-match-2',
-    lessonName: 'التطابق: حرفا اللين ٢',
-    category: 'حرفا اللين',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'هَوْ' }, card2: { content: 'هَوْ' } },
-      { card1: { content: 'وَيْ' }, card2: { content: 'وَيْ' } },
-      { card1: { content: 'مَوْ' }, card2: { content: 'مَوْ' } },
-      { card1: { content: 'مُو' }, card2: { content: 'مُو' } },
-      { card1: { content: 'هِي' }, card2: { content: 'هِي' } },
-      { card1: { content: 'جًا' }, card2: { content: 'جًا' } },
-      { card1: { content: 'ثٍ' }, card2: { content: 'ثٍ' } },
-    ],
-  },
-  {
-    id: 'l8a-layyin-match-3',
-    lessonName: 'التطابق: حرفا اللين ٣',
-    category: 'حرفا اللين',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'كَا' }, card2: { content: 'كَا' } },
-      { card1: { content: 'كَوْ' }, card2: { content: 'كَوْ' } },
-      { card1: { content: 'غُو' }, card2: { content: 'غُو' } },
-      { card1: { content: 'عَوْ' }, card2: { content: 'عَوْ' } },
-      { card1: { content: 'يَا' }, card2: { content: 'يَا' } },
-      { card1: { content: 'يَيْ' }, card2: { content: 'يَيْ' } },
-      { card1: { content: 'رَيْ' }, card2: { content: 'رَيْ' } },
-    ],
-  },
-
-  // ب. فرز المجموعات: الحروف المدية عن حروف اللين (٤ مراحل)
   {
     id: 'l8b-layyin-fara-1',
     lessonName: 'فرز الحروف المدية عن اللين ١',
@@ -942,6 +894,36 @@ const rawLessons = [
           { content: 'كَيْ' }, { content: 'وَوْ' },
         ],
       },
+    ],
+  },
+  {
+    id: 'l8c-layyin-anagram-1',
+    lessonName: 'تهجئة: حروف اللين ١',
+    category: 'حرفا اللين',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['كَيْ', 'دًا'] },
+      { blocks: ['وَيْ', 'لٌ'] },
+      { blocks: ['كَيْ', 'فَ'] },
+      { blocks: ['لَيْ', 'سَ'] },
+      { blocks: ['سَوْ', 'طَ'] },
+      { blocks: ['قَوْ', 'لٌ'] },
+      { blocks: ['خَوْ', 'فٍ'] },
+    ],
+  },
+  {
+    id: 'l8a-layyin-match-2',
+    lessonName: 'التطابق: حرفا اللين ٢',
+    category: 'حرفا اللين',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'هَوْ' }, card2: { content: 'هَوْ' } },
+      { card1: { content: 'وَيْ' }, card2: { content: 'وَيْ' } },
+      { card1: { content: 'مَوْ' }, card2: { content: 'مَوْ' } },
+      { card1: { content: 'مُو' }, card2: { content: 'مُو' } },
+      { card1: { content: 'هِي' }, card2: { content: 'هِي' } },
+      { card1: { content: 'جًا' }, card2: { content: 'جًا' } },
+      { card1: { content: 'ثٍ' }, card2: { content: 'ثٍ' } },
     ],
   },
   {
@@ -967,6 +949,35 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l8c-layyin-anagram-2',
+    lessonName: 'تحليل: كلمات فيها حرفا اللين ١',
+    category: 'حرفا اللين',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['لَيْ', 'لَ', 'هُ'] },
+      { blocks: ['رُ', 'وَيْ', 'دًا'] },
+      { blocks: ['قُ', 'رَيْ', 'شٍ'] },
+      { blocks: ['مَوْ', 'عُو', 'دِ'] },
+      { blocks: ['مَيْ', 'مَ', 'نَ', 'ةِ'] },
+      { blocks: ['عَيْ', 'نٌ'] },
+    ],
+  },
+  {
+    id: 'l8a-layyin-match-3',
+    lessonName: 'التطابق: حرفا اللين ٣',
+    category: 'حرفا اللين',
+    gameType: 'MemoryMatch',
+    data: [
+      { card1: { content: 'كَا' }, card2: { content: 'كَا' } },
+      { card1: { content: 'كَوْ' }, card2: { content: 'كَوْ' } },
+      { card1: { content: 'غُو' }, card2: { content: 'غُو' } },
+      { card1: { content: 'عَوْ' }, card2: { content: 'عَوْ' } },
+      { card1: { content: 'يَا' }, card2: { content: 'يَا' } },
+      { card1: { content: 'يَيْ' }, card2: { content: 'يَيْ' } },
+      { card1: { content: 'رَيْ' }, card2: { content: 'رَيْ' } },
+    ],
+  },
+  {
     id: 'l8b-layyin-fara-3',
     lessonName: 'فرز الحروف المدية عن اللين ٣',
     category: 'حرفا اللين',
@@ -986,6 +997,19 @@ const rawLessons = [
           { content: 'مَيْ' }, { content: 'كَوْ' },
         ],
       },
+    ],
+  },
+  {
+    id: 'l8c-layyin-anagram-3',
+    lessonName: 'تحليل: كلمات فيها حرفا اللين ٢',
+    category: 'حرفا اللين',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['خَيْ', 'رٌ'] },
+      { blocks: ['يَوْ', 'مٍ'] },
+      { blocks: ['لَوْ', 'حٍ'] },
+      { blocks: ['سَوْ', 'فَ'] },
+      { blocks: ['طَ', 'غَوْ'] },
     ],
   },
   {
@@ -1010,52 +1034,6 @@ const rawLessons = [
       },
     ],
   },
-
-  // ج. تهجئة/تحليل كلمات فيها حرفا اللين (٣ مراحل)
-  {
-    id: 'l8c-layyin-anagram-1',
-    lessonName: 'تهجئة: حروف اللين ١',
-    category: 'حرفا اللين',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['كَيْ', 'دًا'] },
-      { blocks: ['وَيْ', 'لٌ'] },
-      { blocks: ['كَيْ', 'فَ'] },
-      { blocks: ['لَيْ', 'سَ'] },
-      { blocks: ['سَوْ', 'طَ'] },
-      { blocks: ['قَوْ', 'لٌ'] },
-      { blocks: ['خَوْ', 'فٍ'] },
-    ],
-  },
-  {
-    id: 'l8c-layyin-anagram-2',
-    lessonName: 'تحليل: كلمات فيها حرفا اللين ١',
-    category: 'حرفا اللين',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['لَيْ', 'لَ', 'هُ'] },
-      { blocks: ['رُ', 'وَيْ', 'دًا'] },
-      { blocks: ['قُ', 'رَيْ', 'شٍ'] },
-      { blocks: ['مَوْ', 'عُو', 'دِ'] },
-      { blocks: ['مَيْ', 'مَ', 'نَ', 'ةِ'] },
-      { blocks: ['عَيْ', 'نٌ'] },
-    ],
-  },
-  {
-    id: 'l8c-layyin-anagram-3',
-    lessonName: 'تحليل: كلمات فيها حرفا اللين ٢',
-    category: 'حرفا اللين',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['خَيْ', 'رٌ'] },
-      { blocks: ['يَوْ', 'مٍ'] },
-      { blocks: ['لَوْ', 'حٍ'] },
-      { blocks: ['سَوْ', 'فَ'] },
-      { blocks: ['طَ', 'غَوْ'] },
-    ],
-  },
-
-  // د. الاختبار السريع: تمييز حرفي اللين
   {
     id: 'l8d-layyin-quicktest',
     lessonName: 'اختبار سريع: تمييز حرفي اللين',
@@ -1100,11 +1078,10 @@ const rawLessons = [
     ],
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم التاسع: الحروف الساكنة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التطابق: إتقان رؤية الحرف الساكن (3 مراحل)
   {
     id: 'l9a-sakina-match-1',
     lessonName: 'التطابق: الحروف الساكنة ١',
@@ -1116,6 +1093,33 @@ const rawLessons = [
       { card1: { content: 'أَعْ' }, card2: { content: 'أَعْ' } },
       { card1: { content: 'يُبْ' }, card2: { content: 'يُبْ' } },
       { card1: { content: 'يَدْ' }, card2: { content: 'يَدْ' } },
+    ],
+  },
+  {
+    id: 'l9b-sakina-anagram-1',
+    lessonName: 'تحليل: كلمات ساكنة ١',
+    category: 'الحروف الساكنة',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['شَ', 'هْ', 'رٍ'] },
+      { blocks: ['بَ', 'طْ', 'شٍ'] },
+      { blocks: ['أَ', 'شْ', 'تَ', 'ا', 'تً', 'ا'] },
+      { blocks: ['فَ', 'صْ', 'لٍ'] },
+      { blocks: ['نَ', 'عْ', 'بُ', 'دُ'] },
+    ],
+  },
+  {
+    id: 'l9d-sakina-takween',
+    lessonName: 'تهجئة السكون',
+    category: 'الحروف الساكنة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'مَـ', part2: 'نْ', result: 'مَنْ' },
+      { part1: 'مِـ', part2: 'نْ', result: 'مِنْ' },
+      { part1: 'مـُ', part2: 'خْ', result: 'مُخْ' },
+      { part1: 'نَـ', part2: 'جْ', result: 'نَجْ' },
+      { part1: 'يَـ', part2: 'كْ', result: 'يَكْ' },
+      { part1: 'قَـ', part2: 'دْ', result: 'قَدْ' },
     ],
   },
   {
@@ -1133,6 +1137,19 @@ const rawLessons = [
     ],
   },
   {
+    id: 'l9b-sakina-anagram-2',
+    lessonName: 'تحليل: كلمات ساكنة ٢',
+    category: 'الحروف الساكنة',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['نَ', 'فْ', 'سٍ'] },
+      { blocks: ['ا', 'قْ', 'رَ', 'أْ'] },
+      { blocks: ['زَ', 'جْ', 'رَ', 'ةٍ'] },
+      { blocks: ['قَ', 'ضْ', 'بٍ'] },
+      { blocks: ['مَ', 'حْ', 'فُ', 'و', 'ظٍ'] },
+    ],
+  },
+  {
     id: 'l9a-sakina-match-3',
     lessonName: 'التطابق: الحروف الساكنة ٣',
     category: 'الحروف الساكنة',
@@ -1146,36 +1163,6 @@ const rawLessons = [
       { card1: { content: 'يَسْ' }, card2: { content: 'يَسْ' } },
     ],
   },
-
-  // ب. تحليل كلمات ساكنة من القرآن
-  {
-    id: 'l9b-sakina-anagram-1',
-    lessonName: 'تحليل: كلمات ساكنة ١',
-    category: 'الحروف الساكنة',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['شَ', 'هْ', 'رٍ'] },
-      { blocks: ['بَ', 'طْ', 'شٍ'] },
-      { blocks: ['أَ', 'شْ', 'تَ', 'ا', 'تً', 'ا'] },
-      { blocks: ['فَ', 'صْ', 'لٍ'] },
-      { blocks: ['نَ', 'عْ', 'بُ', 'دُ'] },
-    ],
-  },
-  {
-    id: 'l9b-sakina-anagram-2',
-    lessonName: 'تحليل: كلمات ساكنة ٢',
-    category: 'الحروف الساكنة',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['نَ', 'فْ', 'سٍ'] },
-      { blocks: ['ا', 'قْ', 'رَ', 'أْ'] },
-      { blocks: ['زَ', 'جْ', 'رَ', 'ةٍ'] },
-      { blocks: ['قَ', 'ضْ', 'بٍ'] },
-      { blocks: ['مَ', 'حْ', 'فُ', 'و', 'ظٍ'] },
-    ],
-  },
-
-  // ج. الاختبار السريع: تمييز السكون
   {
     id: 'l9c-sakina-quicktest',
     lessonName: 'اختبار سريع: تمييز السكون',
@@ -1210,12 +1197,10 @@ const rawLessons = [
     ],
   },
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
   // القسم العاشر: الحروف المشددة
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════════
 
-  // أ. التكوين: القاعدة الذهبية للشدة
-  // (حرف ساكن + نفسه متحرك = مشدد)
   {
     id: 'l10a-mushaddada-takween',
     lessonName: 'التكوين: قاعدة الشدة',
@@ -1232,8 +1217,58 @@ const rawLessons = [
       { part1: 'قُوْ', part2: 'وَ', result: 'قُوَّ' },
     ],
   },
-
-  // ب. الاختبار السريع: تمييز الشدة
+  {
+    id: 'l10c-mushaddada-anagram-1',
+    lessonName: 'ترتيب: كلمات مشددة ١',
+    category: 'الحروف المشددة',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['سُعْ', 'عِ', 'رَ', 'تْ'] },
+      { blocks: ['تَ', 'نَزْ', 'زَ', 'لُ'] },
+      { blocks: ['رَبْ', 'بُ', 'كَ'] },
+      { blocks: ['صَدْ', 'دَ', 'قَ'] },
+      { blocks: ['قُوْ', 'وَ', 'ةٍ'] },
+      { blocks: ['يَ', 'ظُنْ', 'نُ'] },
+    ],
+  },
+  {
+    id: 'l10d-mushaddada-takween-2',
+    lessonName: 'تهجئة الشدة ١',
+    category: 'الحروف المشددة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'ضَـلْ', part2: 'لَ', result: 'ضَلَّ' },
+      { part1: 'عَـلْ', part2: 'لَ', result: 'عَلَّ' },
+      { part1: 'إنْ', part2: 'نَ', result: 'إنَّ' },
+      { part1: 'رَبْ', part2: 'بًا', result: 'رَبًّا' },
+    ],
+  },
+  {
+    id: 'l10c-mushaddada-anagram-2',
+    lessonName: 'ترتيب: كلمات مشددة ٢',
+    category: 'الحروف المشددة',
+    gameType: 'Anagram',
+    data: [
+      { blocks: ['تَ', 'نَفْ', 'فَ', 'سَ'] },
+      { blocks: ['عَلْ', 'لَ', 'مَ'] },
+      { blocks: ['وَ', 'تُ', 'حِبْ', 'بُ', 'و', 'نَ'] },
+      { blocks: ['يَ', 'حُضْ', 'ضُ'] },
+      { blocks: ['سُجْ', 'جِ', 'رَ', 'تْ'] },
+    ],
+  },
+  {
+    id: 'l10e-mushaddada-takween-3',
+    lessonName: 'تهجئة الشدة ٢',
+    category: 'الحروف المشددة',
+    gameType: 'Equation',
+    data: [
+      { part1: 'سِـرْ', part2: 'رًا', result: 'سِرًّا' },
+      { part1: 'حَيْ', part2: 'يـٍ', result: 'حَيٍّ' },
+      { part1: 'لَمْ', part2: 'مَا', result: 'لَمَّا' },
+      { part1: 'حَقْ', part2: 'قـٌ', result: 'حَقٌّ' },
+      { part1: 'أَنْ', part2: 'نِي', result: 'أَنِّي' },
+    ],
+  },
   {
     id: 'l10b-mushaddada-quicktest',
     lessonName: 'اختبار سريع: تمييز الشدة',
@@ -1258,34 +1293,6 @@ const rawLessons = [
     ],
   },
 
-  // ج. ترتيب كلمات مشددة من القرآن
-  {
-    id: 'l10c-mushaddada-anagram-1',
-    lessonName: 'ترتيب: كلمات مشددة ١',
-    category: 'الحروف المشددة',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['سُ', 'عِّ', 'رَ', 'تْ'] },
-      { blocks: ['تَ', 'نَ', 'زَّ', 'لُ'] },
-      { blocks: ['رَ', 'بُّ', 'كَ'] },
-      { blocks: ['صَ', 'دَّ', 'قَ'] },
-      { blocks: ['قُ', 'وَّ', 'ةٍ'] },
-      { blocks: ['يَ', 'ظُ', 'نُّ'] },
-    ],
-  },
-  {
-    id: 'l10c-mushaddada-anagram-2',
-    lessonName: 'ترتيب: كلمات مشددة ٢',
-    category: 'الحروف المشددة',
-    gameType: 'Anagram',
-    data: [
-      { blocks: ['تَ', 'نَ', 'فَّ', 'سَ'] },
-      { blocks: ['عَ', 'لَّ', 'مَ'] },
-      { blocks: ['وَ', 'تُ', 'حِ', 'بُّ', 'و', 'نَ'] },
-      { blocks: ['يَ', 'حُ', 'ضُّ'] },
-      { blocks: ['سُ', 'جِّ', 'رَ', 'تْ'] },
-    ],
-  },
 ]
 
 export const lessons = normalizeLessons(rawLessons)

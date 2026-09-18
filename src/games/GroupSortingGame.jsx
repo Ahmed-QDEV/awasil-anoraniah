@@ -122,7 +122,7 @@ function DroppableZone({ id, name, theme, correctCount, total, disabled, childre
 
 // data: array of categories [{ id, name, items: [{id, categoryId, type, content}] }]
 // — see src/data/lessons.js
-export default function GroupSortingGame({ data: categories, onComplete }) {
+export default function GroupSortingGame({ data: categories, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -298,7 +298,7 @@ export default function GroupSortingGame({ data: categories, onComplete }) {
       </div>
 
       {won && !modalDismissed && (
-        <WinModal onRestart={handleRestart} onClose={() => setModalDismissed(true)} accentClass="bg-sky-500 hover:bg-sky-600" />
+        <WinModal onRestart={handleRestart} onClose={() => setModalDismissed(true)} secondaryAction={secondaryAction} accentClass="bg-sky-500 hover:bg-sky-600" />
       )}
     </motion.div>
   )

@@ -9,42 +9,48 @@ import { useEffect, useState } from 'react'
 // wrapper — that would blur text and break click/drag hit-testing
 // coordinates for dnd-kit, which is exactly the kind of "breaking the
 // equation boards / game cards" this needed to avoid.
+//
+// Three discrete presets (small/medium/large) rather than a continuous
+// slider — a slider let the child land on an arbitrary in-between value
+// that was never actually verified to look right on every screen; three
+// fixed, known-good sizes are simpler to reason about and to test.
 
 const STORAGE_KEY = 'app-font-scale'
-const MIN_SCALE = 0.9
-const MAX_SCALE = 1.25
-const STEP = 0.05
-// First-visit default: slightly larger than "normal" (1.0), per spec.
-const DEFAULT_SCALE = 1.05
 
-function clamp(value) {
-  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value))
-}
+export const FONT_SIZES = ['small', 'medium', 'large']
+const SCALE_BY_SIZE = { small: 0.9, medium: 1.0, large: 1.15 }
+const DEFAULT_SIZE = 'medium'
 
 function readStored() {
   try {
-    const stored = parseFloat(localStorage.getItem(STORAGE_KEY))
-    return Number.isFinite(stored) ? clamp(stored) : DEFAULT_SCALE
+    const stored = localStorage.getItem(STORAGE_KEY)
+    // Also gracefully handles anyone who still has a leftover value from
+    // the OLD continuous slider (a plain number like "1.05") — that
+    // string simply isn't one of the three preset keys below, so it
+    // falls through to the medium default instead of applying a scale
+    // that no longer corresponds to any selectable size.
+    return stored && SCALE_BY_SIZE[stored] ? stored : DEFAULT_SIZE
   } catch {
-    return DEFAULT_SCALE
+    return DEFAULT_SIZE
   }
 }
 
 export function useFontScale() {
-  const [scale, setScaleState] = useState(readStored)
+  const [size, setSizeState] = useState(readStored)
+  const scale = SCALE_BY_SIZE[size]
 
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(scale))
     try {
-      localStorage.setItem(STORAGE_KEY, String(scale))
+      localStorage.setItem(STORAGE_KEY, size)
     } catch {
       /* non-fatal */
     }
-  }, [scale])
+  }, [size, scale])
 
-  function setScale(value) {
-    setScaleState(clamp(value))
+  function setSize(next) {
+    if (SCALE_BY_SIZE[next]) setSizeState(next)
   }
 
-  return { scale, setScale, min: MIN_SCALE, max: MAX_SCALE, step: STEP }
+  return { size, setSize, scale, sizes: FONT_SIZES }
 }

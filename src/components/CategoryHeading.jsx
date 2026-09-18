@@ -20,7 +20,7 @@ import { splitCategoryHeading } from '../utils/categoryHeading.js'
 // direction. `unicode-bidi: isolate` additionally prevents this Arabic
 // heading from being treated as part of any neighboring LTR bidi run it
 // might sit next to (e.g. the numeric "2 / 5" progress label beside it).
-export default function CategoryHeading({ category, className = '' }) {
+export default function CategoryHeading({ category, className = '', light = false }) {
   const { small, large } = splitCategoryHeading(category)
   const isolateStyle = { direction: 'rtl', unicodeBidi: 'isolate' }
 
@@ -29,7 +29,7 @@ export default function CategoryHeading({ category, className = '' }) {
       <h2
         dir="rtl"
         style={isolateStyle}
-        className={`text-xl font-extrabold text-gray-700 dark:text-gray-200 ${className}`}
+        className={`text-xl font-extrabold ${light ? 'text-white' : 'text-gray-700 dark:text-gray-200'} ${className}`}
       >
         {large}
       </h2>
@@ -42,8 +42,12 @@ export default function CategoryHeading({ category, className = '' }) {
       style={isolateStyle}
       className={`flex items-baseline flex-wrap gap-x-2 gap-y-0.5 ${className}`}
     >
-      <span className="text-sm sm:text-base font-bold text-gray-400 dark:text-gray-500">{small}</span>
-      <span className="text-2xl sm:text-3xl font-extrabold text-gray-800 dark:text-gray-100">{large}</span>
+      <span className={`text-sm sm:text-base font-bold ${light ? 'text-white/75' : 'text-gray-400 dark:text-gray-500'}`}>
+        {small}
+      </span>
+      <span className={`text-2xl sm:text-3xl font-extrabold ${light ? 'text-white' : 'text-gray-800 dark:text-gray-100'}`}>
+        {large}
+      </span>
     </h2>
   )
 }

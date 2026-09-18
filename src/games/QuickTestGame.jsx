@@ -50,6 +50,13 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
   const isDark = useIsDarkMode()
+  // Gates the very first question: the countdown (and the question
+  // itself) must NOT start the instant this component mounts — the child
+  // needs a moment to look at the screen and tap "جاهز" first. Restarting
+  // via "العب مرة أخرى" after finishing skips straight back into question
+  // 1, though — the player already just demonstrated they're ready by
+  // tapping that button, so a second ready screen would be redundant.
+  const [started, setStarted] = useState(false)
   const [index, setIndex] = useState(0)
   const [choices, setChoices] = useState(() => buildChoices(questions, 0))
   const [selectedId, setSelectedId] = useState(null)
@@ -87,9 +94,14 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   }
 
   useEffect(() => {
-    startQuestionTimer()
+    if (started) startQuestionTimer()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []) // once, for the very first question — every later question is started explicitly by goNext()
+  }, [started]) // fires once, the moment the player taps "جاهز" — every later question is started explicitly by goNext()
+
+  function handleStart() {
+    playClick()
+    setStarted(true)
+  }
 
   function goNext(finalScore) {
     if (index + 1 >= questions.length) {
@@ -173,7 +185,23 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   // hasn't mounted yet and silently do nothing.
   return (
     <motion.div animate={controls}>
-      {finished ? (
+      {!started ? (
+        <div className="max-w-md mx-auto p-6 flex flex-col items-center gap-5 text-center">
+          <PartyPopper className="w-14 h-14 text-teal-400" />
+          <p className="text-lg font-extrabold text-gray-800 dark:text-gray-100">{t('quickTestReadyPrompt')}</p>
+          <p className="text-gray-500 dark:text-gray-400 text-sm">
+            {t('question')} 1 {t('of')} {questions.length}
+          </p>
+          <motion.button
+            whileTap={TAP_BOUNCE}
+            whileHover={HOVER_BOUNCE}
+            onClick={handleStart}
+            className="px-10 py-4 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-extrabold text-xl"
+          >
+            {t('ready')}
+          </motion.button>
+        </div>
+      ) : finished ? (
         <div className="max-w-md mx-auto p-6 flex flex-col items-center gap-4 text-center">
           {passed && (
             <span className="px-4 py-1.5 rounded-full bg-green-500 text-white font-extrabold text-sm">

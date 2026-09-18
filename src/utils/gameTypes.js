@@ -107,7 +107,7 @@ export const GAME_TYPES = {
     pill: 'bg-rose-200 text-rose-800',
   },
   Equation: {
-    label: 'تكوين',
+    label: 'تهجئة التشكيل',
     hex: '#6366f1', // used as the raw color source for animated-background particles/letters
     labelKey: 'gameTypeEquation',
     icon: Equal,

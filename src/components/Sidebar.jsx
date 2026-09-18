@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall } from 'lucide-react'
+import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall, Sun, Moon } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 import { playClick } from '../utils/audioManager.js'
@@ -48,6 +48,8 @@ export default function Sidebar({
   animatedBackground,
   onSetAnimatedBackground,
   fontScale,
+  darkMode,
+  onToggleDark,
 }) {
   const { canInstall, install } = useInstallPrompt()
   const { t, language, setLanguage, languages } = useTranslation()
@@ -170,6 +172,44 @@ export default function Sidebar({
                 <h3 className="flex items-center gap-2 font-extrabold text-gray-600 dark:text-gray-300 mb-3">
                   <Palette className="w-5 h-5 text-candy-purple" /> {t('appearance')}
                 </h3>
+
+                {/* الوضع الداكن/الفاتح — moved here from the header, so
+                    every visual-preference control (dark mode, color
+                    theme, animated background, font size) lives together
+                    in one place instead of the toggle sitting alone up
+                    top. */}
+                <div className="flex items-center justify-between gap-3 mb-4 bg-gray-50 dark:bg-gray-800/60 rounded-xl px-3.5 py-2.5">
+                  <span className="flex items-center gap-2 font-bold text-sm text-gray-600 dark:text-gray-300">
+                    {darkMode ? <Moon className="w-4 h-4 text-candy-purple" /> : <Sun className="w-4 h-4 text-amber-500" />}
+                    {t(darkMode ? 'darkMode' : 'lightMode')}
+                  </span>
+                  <motion.button
+                    whileTap={{ scale: 0.92 }}
+                    onClick={() => {
+                      playClick()
+                      onToggleDark?.()
+                    }}
+                    role="switch"
+                    aria-checked={darkMode}
+                    aria-label={darkMode ? t('lightMode') : t('darkMode')}
+                    className={`w-14 h-8 rounded-full p-1 flex transition-colors shrink-0 ${
+                      darkMode ? 'bg-candy-purple justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <motion.span
+                      layout
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                      className="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center"
+                    >
+                      {darkMode ? (
+                        <Moon className="w-3.5 h-3.5 text-candy-purple" />
+                      ) : (
+                        <Sun className="w-3.5 h-3.5 text-amber-500" />
+                      )}
+                    </motion.span>
+                  </motion.button>
+                </div>
+
                 <div className="grid grid-cols-3 gap-2">
                   {THEME_OPTIONS.map((opt) => (
                     <motion.button
@@ -225,27 +265,38 @@ export default function Sidebar({
                   })}
                 </div>
 
-                {/* حجم الخط — global font-size slider */}
+                {/* حجم الخط — 3 discrete size buttons (was a slider) */}
                 <h4 className="flex items-center gap-2 font-bold text-sm text-gray-500 dark:text-gray-400 mt-4 mb-2">
                   <ALargeSmall className="w-4 h-4 text-candy-purple" /> {t('fontSize')}
                 </h4>
-                <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl px-3 py-2.5">
-                  <span className="text-xs font-bold text-gray-400 shrink-0">أ</span>
-                  <input
-                    type="range"
-                    min={fontScale.min}
-                    max={fontScale.max}
-                    step={fontScale.step}
-                    value={fontScale.scale}
-                    onChange={(e) => fontScale.setScale(parseFloat(e.target.value))}
-                    onPointerUp={() => playClick()}
-                    className="flex-1 accent-[color:var(--candy-purple)]"
-                    aria-label={t('fontSize')}
-                  />
-                  <span className="text-lg font-bold text-gray-400 shrink-0">أ</span>
-                  <span className="w-11 text-center text-xs font-extrabold text-candy-purple dark:text-purple-300 shrink-0">
-                    {Math.round(fontScale.scale * 100)}%
-                  </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {fontScale.sizes.map((size) => {
+                    const labelKey = size === 'small' ? 'sizeSmall' : size === 'large' ? 'sizeLarge' : 'sizeMedium'
+                    const active = fontScale.size === size
+                    // The "أ" sample glyph itself scales per-button too —
+                    // small/medium/large should visibly LOOK like their
+                    // own size, not just be labeled that way.
+                    const sampleClass = size === 'small' ? 'text-sm' : size === 'large' ? 'text-2xl' : 'text-lg'
+                    return (
+                      <motion.button
+                        key={size}
+                        whileTap={{ scale: 0.94 }}
+                        onClick={() => {
+                          playClick()
+                          fontScale.setSize(size)
+                        }}
+                        className={`flex flex-col items-center gap-1 py-2.5 rounded-xl border-2 font-bold text-xs transition-colors ${
+                          active
+                            ? 'bg-candy-purple/10 border-candy-purple text-candy-purple dark:bg-purple-400/10 dark:border-purple-400 dark:text-purple-300'
+                            : 'bg-gray-50 dark:bg-gray-800/60 border-transparent text-gray-500 dark:text-gray-400'
+                        }`}
+                        aria-pressed={active}
+                      >
+                        <span className={`font-extrabold ${sampleClass}`}>أ</span>
+                        {t(labelKey)}
+                      </motion.button>
+                    )
+                  })}
                 </div>
               </section>
 
@@ -265,14 +316,13 @@ export default function Sidebar({
               </section>
               )}
 
-              {/* المزيد من الميزات — deliberately plain, non-interactive
-                  text at the very bottom of the drawer, not a button.
-                  There's nothing to navigate to yet ("coming soon" had no
-                  real destination), so presenting it as a tappable
-                  control was misleading. */}
-              <p className="text-center text-xs text-gray-300 dark:text-gray-600 font-bold pt-2">
-                {t('moreFeatures')}
-              </p>
+              {/* Version + sponsor credit — deliberately plain,
+                  non-interactive text at the very bottom of the drawer,
+                  not a button. */}
+              <div className="text-center pt-2">
+                <p className="text-xs text-gray-300 dark:text-gray-600 font-bold">{t('appVersionLabel')}</p>
+                <p className="text-xs text-gray-300 dark:text-gray-600 font-bold">{t('sponsoredByLabel')}</p>
+              </div>
             </div>
           </motion.aside>
         </>

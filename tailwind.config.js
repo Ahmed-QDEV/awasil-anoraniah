@@ -46,11 +46,19 @@ export default {
           '0%, 100%': { transform: 'translateY(0px)' },
           '50%': { transform: 'translateY(-6px)' },
         },
+        gradientMove: {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
       },
       animation: {
         pop: 'pop 0.25s ease-out',
         wiggle: 'wiggle 1s ease-in-out infinite',
         floaty: 'floaty 3s ease-in-out infinite',
+        // Slow, gentle drift across a 200%-wide gradient canvas (see
+        // categoryColors.js) — a colorful "breathing" background for the
+        // Level-1 category cards, not fast/distracting.
+        'gradient-move': 'gradientMove 6s ease-in-out infinite',
       },
     },
   },

@@ -13,7 +13,7 @@ const ARABIC_LETTERS = ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ر', '�
 const SHAPE_CLIP_PATHS = [
   null, // circle — handled via border-radius instead of clip-path
   'polygon(50% 0%, 0% 100%, 100% 100%)', // triangle
-  'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)', // hexagon
+  'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', // square
 ]
 
 function randomBetween(min, max) {

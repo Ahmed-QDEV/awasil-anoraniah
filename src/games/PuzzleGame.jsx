@@ -110,7 +110,7 @@ function DroppableSlot({ slotId, disabled, children }) {
 }
 
 // data: { imageUrl } — see src/data/lessons.js
-export default function PuzzleGame({ data, onComplete }) {
+export default function PuzzleGame({ data, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -227,7 +227,7 @@ export default function PuzzleGame({ data, onComplete }) {
       </motion.button>
 
       {won && !modalDismissed && (
-        <WinModal onRestart={handleRestart} onClose={() => setModalDismissed(true)} accentClass="bg-violet-500 hover:bg-violet-600" />
+        <WinModal onRestart={handleRestart} onClose={() => setModalDismissed(true)} secondaryAction={secondaryAction} accentClass="bg-violet-500 hover:bg-violet-600" />
       )}
     </motion.div>
   )

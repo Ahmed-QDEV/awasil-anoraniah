@@ -1,26 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { BookOpen, Play, Check } from 'lucide-react'
+import { BookOpen, Play, Check, ChevronLeft, ArrowRight } from 'lucide-react'
 import Header from '../components/Header.jsx'
-import Select from '../components/Select.jsx'
 import CategoryHeading from '../components/CategoryHeading.jsx'
 import CategoryProgress from '../components/CategoryProgress.jsx'
 import { GAME_TYPES, getLessonSummary } from '../utils/gameTypes.js'
 import { CATEGORIES } from '../utils/categories.js'
+import { groupLessonsByCategory, getNextNonEmptyCategory } from '../utils/lessonOrdering.js'
+import { categoryGradient } from '../utils/categoryColors.js'
 import { TAP_BOUNCE, HOVER_BOUNCE } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick } from '../utils/audioManager.js'
 
-// QuickTest lessons always render last within their category, regardless
-// of their position in lessons.js — a lightweight, purely presentational
-// sort (doesn't mutate the shared `lessons` array).
-function sortWithQuickTestLast(lessonList) {
-  return [...lessonList].sort((a, b) => {
-    const aLast = a.gameType === 'QuickTest' ? 1 : 0
-    const bLast = b.gameType === 'QuickTest' ? 1 : 0
-    return aLast - bLast
-  })
-}
+// Same row-gap/column-gap pair used by BOTH grids on this screen (the
+// categories grid and, inside a category, the lesson-cards grid) — the
+// vertical gap is deliberately exactly double the horizontal one on both,
+// per design: rows need more breathing room than columns do.
+const GRID_GAP = 'gap-x-4 gap-y-8'
 
 function LessonCard({ lesson, number, index, onSelect, isComplete }) {
   const { t } = useTranslation()
@@ -69,11 +64,11 @@ function LessonCard({ lesson, number, index, onSelect, isComplete }) {
         <h3 className="text-lg font-extrabold line-clamp-2 leading-snug">
           {/* Global sequential number — position across the ENTIRE
               catalog (all categories, in their fixed CATEGORIES order),
-              not just within this category or the current filter. Kept
-              stable regardless of the category filter dropdown: it's
-              precomputed once over the full unfiltered list (see
-              `lessonNumbers` below), not re-derived from whatever subset
-              happens to be visible right now. */}
+              not just within this category. Kept stable regardless of
+              which category screen it's shown on: it's precomputed once
+              over the full lesson list (see `lessonNumbers` below), not
+              re-derived from whatever subset happens to be visible now —
+              so a lesson in category #2 can still read "8. ..." etc. */}
           {number}. {lesson.lessonName}
         </h3>
       </div>
@@ -99,28 +94,90 @@ function LessonCard({ lesson, number, index, onSelect, isComplete }) {
   )
 }
 
-export default function LessonList({ lessons, onSelectLesson, chromeProps, isLessonComplete }) {
+// Level 1 — one big tappable card per category (section), showing its
+// heading + a completed/total progress readout (from useCompletedLessons,
+// via the `completedCount`/`total` the caller already computed). Each
+// card gets its own vivid, slowly-animated gradient (categoryColors.js) —
+// a plain white/gray card here read as dull/adult, not made for kids.
+function CategoryCard({ category, index, completedCount, total, gameTypesInCategory, onSelect }) {
+  const isComplete = total > 0 && completedCount === total
+  return (
+    <motion.button
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.05, type: 'spring', stiffness: 300, damping: 24 }}
+      whileHover={HOVER_BOUNCE}
+      whileTap={TAP_BOUNCE}
+      onClick={() => onSelect(category)}
+      style={{ backgroundImage: categoryGradient(category, index), backgroundSize: '200% 200%' }}
+      className={`relative text-right rounded-3xl p-5 sm:p-6 shadow-lg text-white flex flex-col gap-3 sm:gap-4 animate-gradient-move ${
+        // A finished category gets a thick, glowing white ring on top of
+        // its own gradient — "distinct and prominent" per spec, and
+        // white reads as a clear "done!" signal against any of the vivid
+        // per-category hues rather than blending into just one of them.
+        isComplete ? 'ring-4 ring-white shadow-[0_0_22px_rgba(255,255,255,0.85)]' : ''
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="w-10 h-10 rounded-2xl bg-white/25 text-white flex items-center justify-center font-extrabold text-lg shrink-0">
+          {index + 1}
+        </span>
+        {/* Points "into" the card, i.e. toward where tapping takes you —
+            content here is always Arabic/RTL (see CategoryHeading.jsx),
+            so "forward" is visually left regardless of the UI language. */}
+        <ChevronLeft className="w-5 h-5 text-white/70 shrink-0" />
+      </div>
+      <CategoryHeading category={category} light />
+
+      {/* Game-type indicator dots — one per DISTINCT game type this
+          category contains, each colored with that exact game type's own
+          fixed identity color (gameTypes.js's `hex`, the same color used
+          for that type everywhere else in the app — its lesson-card
+          gradient, its icon, its animated-background particles). Gives a
+          quick "what kinds of games are in here" preview before tapping
+          in. A white ring makes each dot legible against every one of
+          the (very different) card background hues. */}
+      {gameTypesInCategory.length > 0 && (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {gameTypesInCategory.map((gt) => (
+            <span
+              key={gt}
+              className="w-3 h-3 rounded-full ring-2 ring-white/80"
+              style={{ backgroundColor: GAME_TYPES[gt]?.hex || '#ffffff' }}
+              title={GAME_TYPES[gt]?.label}
+            />
+          ))}
+        </div>
+      )}
+
+      <CategoryProgress completedCount={completedCount} total={total} light complete={isComplete} />
+    </motion.button>
+  )
+}
+
+// LessonList is fully controlled from App.jsx (no internal navigation
+// state of its own) so App.jsx's scroll-restoration logic — which needs
+// to know exactly which of the two levels is showing, to save/restore the
+// right scroll position for each — always has a single source of truth
+// for "what screen is this" (see App.jsx's `view`/`activeCategory` state
+// and its restore effect).
+export default function LessonList({
+  lessons,
+  view, // 'categories' | 'category'
+  activeCategory,
+  onSelectCategory,
+  onBackToCategories,
+  onSelectLesson,
+  chromeProps,
+  isLessonComplete,
+}) {
   const { t } = useTranslation()
-  const [categoryFilter, setCategoryFilter] = useState('all')
 
-  const lessonsByCategory = useMemo(() => {
-    const map = new Map()
-    CATEGORIES.forEach((cat) => map.set(cat, []))
-    lessons.forEach((lesson) => {
-      const cat = CATEGORIES.includes(lesson.category) ? lesson.category : CATEGORIES[0]
-      map.get(cat).push(lesson)
-    })
-    map.forEach((list, key) => map.set(key, sortWithQuickTestLast(list)))
-    return map
-  }, [lessons])
-
-  const visibleCategories = categoryFilter === 'all' ? CATEGORIES : [categoryFilter]
+  const lessonsByCategory = useMemo(() => groupLessonsByCategory(lessons), [lessons])
 
   // Global sequential numbering: always computed over ALL categories in
-  // their fixed order (never just `visibleCategories`), so a lesson's
-  // number stays the same no matter what the category filter is set to —
-  // e.g. lesson #7 is always #7, whether you're viewing "all" or just its
-  // own category filtered down to it.
+  // their fixed order, so a lesson's number stays the same no matter
+  // which category screen it's viewed from — e.g. lesson #8 is always #8.
   const lessonNumbers = useMemo(() => {
     const map = new Map()
     let n = 1
@@ -132,6 +189,12 @@ export default function LessonList({ lessons, onSelectLesson, chromeProps, isLes
     })
     return map
   }, [lessonsByCategory])
+
+  const activeCategoryLessons = activeCategory ? lessonsByCategory.get(activeCategory) || [] : []
+  const activeCategoryCompleted = activeCategoryLessons.filter((l) => isLessonComplete?.(l.id)).length
+  const nextCategory = activeCategory ? getNextNonEmptyCategory(activeCategory, lessonsByCategory) : null
+
+  const headerTitle = view === 'category' ? activeCategory : t('chooseCategory')
 
   return (
     <div className="relative">
@@ -145,23 +208,9 @@ export default function LessonList({ lessons, onSelectLesson, chromeProps, isLes
         <img src="/brand.jpg" alt="" className="w-[140vw] max-w-none sm:w-[70vw] rounded-full blur-sm" />
       </div>
 
-      <Header title={t('chooseLesson')} {...chromeProps} />
+      <Header title={headerTitle} {...chromeProps} />
 
       <main className="max-w-5xl mx-auto p-4 sm:p-6">
-        {/* Category filter — custom accessible selector (see
-            Select.jsx), replacing the native <select>. */}
-        <div className="mb-6 flex items-center gap-2 justify-center sm:justify-start">
-          <label className="text-sm font-bold text-gray-500 dark:text-gray-400 shrink-0">
-            {t('filterByCategory')}
-          </label>
-          <Select
-            idPrefix="category-select"
-            value={categoryFilter}
-            onChange={setCategoryFilter}
-            items={[{ value: 'all', label: t('allCategories') }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]}
-          />
-        </div>
-
         {lessons.length === 0 ? (
           <div className="text-center text-gray-400 py-16 flex flex-col items-center gap-3">
             <BookOpen className="w-16 h-16 opacity-30" />
@@ -169,34 +218,83 @@ export default function LessonList({ lessons, onSelectLesson, chromeProps, isLes
               {t('noLessonsYet')} <code dir="ltr">src/data/lessons.js</code> — GUIDE.md
             </p>
           </div>
+        ) : view === 'category' ? (
+          // ─── Level 2: lessons within the one selected category ───────
+          <div>
+            <motion.button
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              whileHover={HOVER_BOUNCE}
+              whileTap={TAP_BOUNCE}
+              onClick={onBackToCategories}
+              className="mb-5 inline-flex items-center gap-2 font-bold text-gray-500 dark:text-gray-400 hover:text-candy-purple dark:hover:text-purple-300 transition-colors"
+            >
+              <ArrowRight className="w-5 h-5" />
+              {t('backToCategories')}
+            </motion.button>
+
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <CategoryHeading category={activeCategory} />
+              <CategoryProgress
+                completedCount={activeCategoryCompleted}
+                total={activeCategoryLessons.length}
+                complete={activeCategoryLessons.length > 0 && activeCategoryCompleted === activeCategoryLessons.length}
+              />
+            </div>
+
+            {activeCategoryLessons.length === 0 ? (
+              <p className="text-gray-400 dark:text-gray-500 font-bold">{t('comingSoon')}</p>
+            ) : (
+              <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${GRID_GAP}`}>
+                {activeCategoryLessons.map((lesson, i) => (
+                  <LessonCard
+                    key={lesson.id}
+                    lesson={lesson}
+                    number={lessonNumbers.get(lesson.id)}
+                    index={i}
+                    onSelect={onSelectLesson}
+                    isComplete={isLessonComplete}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Hidden entirely once activeCategory is the last non-empty
+                category — there's nothing further to advance to. */}
+            {nextCategory && (
+              <motion.button
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={HOVER_BOUNCE}
+                whileTap={TAP_BOUNCE}
+                onClick={() => onSelectCategory(nextCategory)}
+                className="w-full mt-8 py-4 rounded-2xl font-extrabold text-white shadow-lg flex items-center justify-center gap-2 bg-gradient-to-l from-candy-purple to-candy-blue"
+              >
+                {t('nextCategory')}: {nextCategory}
+                <ChevronLeft className="w-5 h-5" />
+              </motion.button>
+            )}
+          </div>
         ) : (
-          <div className="flex flex-col gap-10">
-            {visibleCategories.map((category) => {
+          // ─── Level 1: the 10 category cards ───────────────────────────
+          <div className={`grid grid-cols-2 ${GRID_GAP}`}>
+            {CATEGORIES.map((category, index) => {
               const categoryLessons = lessonsByCategory.get(category) || []
               const completedCount = categoryLessons.filter((l) => isLessonComplete?.(l.id)).length
+              // Distinct game types present, in first-seen order — e.g.
+              // 5 MemoryMatch + 1 Anagram lessons renders just 2 dots
+              // (one per type), not 6.
+              const gameTypesInCategory = [...new Set(categoryLessons.map((l) => l.gameType))]
               return (
-                <section key={category}>
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <CategoryHeading category={category} />
-                    <CategoryProgress completedCount={completedCount} total={categoryLessons.length} />
-                  </div>
-                  {categoryLessons.length === 0 ? (
-                    <p className="text-gray-400 dark:text-gray-500 font-bold">{t('comingSoon')}</p>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {categoryLessons.map((lesson, i) => (
-                        <LessonCard
-                          key={lesson.id}
-                          lesson={lesson}
-                          number={lessonNumbers.get(lesson.id)}
-                          index={i}
-                          onSelect={onSelectLesson}
-                          isComplete={isLessonComplete}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </section>
+                <CategoryCard
+                  key={category}
+                  category={category}
+                  index={index}
+                  completedCount={completedCount}
+                  total={categoryLessons.length}
+                  gameTypesInCategory={gameTypesInCategory}
+                  onSelect={onSelectCategory}
+                />
               )
             })}
           </div>

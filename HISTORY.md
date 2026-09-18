@@ -17,10 +17,22 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 0.3.0 | 2026-09-18 | New spelling lessons, section colours and lesson ordering (74 lessons) |
 | 0.2.0 | 2026-09-13 | Lesson restructuring and game improvements (69 lessons) |
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 0.3.0 — New spelling lessons, section colours and lesson ordering (74 lessons)
+
+**Date:** 2026-09-18  
+**Source:** `anoraniah-updated_1.zip`  
+**Basis of description:** Inferred by comparing the files (this version ships no changelog)
+
+- 5 new letter-building lessons: spelling with tanween, long-vowel letters, sukoon and shadda (two parts). Total: 74 lessons.
+- Two new files: `categoryColors.js` (section colours) and `lessonOrdering.js` (lesson order and next/previous navigation).
+- 27 files modified: header, sidebar, animated background, win modal, font scale, audio manager and almost every game.
+- The sidebar now shows a version line and a sponsor credit (first appears in this version).
 
 ## Version 0.2.0 — Lesson restructuring and game improvements (69 lessons)
 

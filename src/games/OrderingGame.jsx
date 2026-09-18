@@ -99,7 +99,7 @@ function ItemContent({ item }) {
 // data: array of items in CORRECT order, [{ id, type, content }] — see
 // src/data/lessons.js. Shown shuffled; the child re-drags them back into
 // order.
-export default function OrderingGame({ data, onComplete }) {
+export default function OrderingGame({ data, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -243,7 +243,7 @@ export default function OrderingGame({ data, onComplete }) {
       </div>
 
       {won && !modalDismissed && (
-        <WinModal onRestart={handleRestart} onClose={() => setModalDismissed(true)} accentClass="bg-orange-500 hover:bg-orange-600" />
+        <WinModal onRestart={handleRestart} onClose={() => setModalDismissed(true)} secondaryAction={secondaryAction} accentClass="bg-orange-500 hover:bg-orange-600" />
       )}
     </motion.div>
   )

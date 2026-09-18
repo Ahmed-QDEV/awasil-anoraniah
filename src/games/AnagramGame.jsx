@@ -39,7 +39,7 @@ function scrambleBlocks(blocks) {
 // plus whatever diacritic(s) ride on it). `word` is the same content
 // reconstructed as a single string (blocks.join('')) purely for display —
 // it is never re-split. `image` is optional (null if none was given).
-export default function AnagramGame({ data: entries, onComplete }) {
+export default function AnagramGame({ data: entries, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -343,6 +343,7 @@ export default function AnagramGame({ data: entries, onComplete }) {
           subtitle={t('anagramWinSubtitle', { count: entries.length })}
           onRestart={handleRestart}
           onClose={() => setModalDismissed(true)}
+          secondaryAction={secondaryAction}
           accentClass="bg-amber-500 hover:bg-amber-600"
         />
       )}

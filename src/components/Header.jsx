@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Home, Menu, Sun, Moon } from 'lucide-react'
+import { Home, Menu } from 'lucide-react'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 import MuteButton from './MuteButton.jsx'
 
@@ -9,7 +9,7 @@ import MuteButton from './MuteButton.jsx'
 // pins the hamburger/menu trigger to the physical right side of the
 // screen UNCONDITIONALLY: under a plain flex row, the LAST JSX child
 // renders at the physical right end under `dir="ltr"`, so putting the
-// hamburger+home cluster last (and the mute+dark-toggle cluster first)
+// hamburger+home cluster last (and the mute cluster first)
 // guarantees it always lands on the physical right — in Arabic, English,
 // French, German, and Turkish alike — rather than following whichever
 // direction the currently-selected UI language happens to use. A
@@ -27,7 +27,16 @@ import MuteButton from './MuteButton.jsx'
 // the hamburger, dark-mode toggle, and the decorative star icon so the
 // game screen stays distraction-free. Home + Share (via `right`) still
 // show, since those are needed mid-game.
-export default function Header({ title, onHome, onOpenMenu, darkMode, onToggleDark, right, minimal = false }) {
+// `minimal`: used by GameContainer while a lesson is being played — hides
+// the hamburger and the decorative star icon so the game screen stays
+// distraction-free. Home + Share (via `right`) still show, since those
+// are needed mid-game.
+//
+// The dark/light toggle used to live here, but now lives in Sidebar.jsx's
+// "المظهر" (Appearance) section instead — grouped with the rest of the
+// visual-preference controls (theme, animated background, font size)
+// rather than sitting alone in the header.
+export default function Header({ title, onHome, onOpenMenu, right, minimal = false }) {
   const { t } = useTranslation()
 
   return (
@@ -35,21 +44,11 @@ export default function Header({ title, onHome, onOpenMenu, darkMode, onToggleDa
       dir="ltr"
       className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 bg-white/70 dark:bg-gray-900/70 backdrop-blur-sm shadow-sm sticky top-0 z-20"
     >
-      {/* Mute + dark-mode toggle cluster — physical LEFT, always */}
+      {/* Mute toggle (+ any per-screen extra, e.g. GameContainer's Share
+          button via `right`) — physical LEFT, always */}
       <div className="flex items-center gap-2 shrink-0">
         <MuteButton />
         {right}
-        {!minimal && onToggleDark && (
-          <motion.button
-            whileTap={{ scale: 0.85, rotate: 15 }}
-            onClick={onToggleDark}
-            className="p-2.5 rounded-full bg-white dark:bg-gray-800 shadow text-gray-500 dark:text-yellow-300"
-            title={darkMode ? t('lightMode') : t('darkMode')}
-            aria-label={t('darkMode')}
-          >
-            {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </motion.button>
-        )}
       </div>
 
       <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-extrabold text-gray-700 dark:text-gray-100 truncate">

@@ -50,11 +50,16 @@ const RTL_LOCKED_GAME_TYPES = new Set(['Equation', 'Ordering', 'Anagram'])
 // hamburger menu, no dark-mode toggle, no decorative star icon — so the
 // game screen itself stays distraction-free. Those controls are only
 // relevant on the lesson list.
-export default function GameContainer({ lesson, onHome, onLessonComplete }) {
+export default function GameContainer({ lesson, onHome, onLessonComplete, nextLabel, onNext }) {
   const [toast, setToast] = useState(null)
   const meta = GAME_TYPES[lesson.gameType]
   const GameComponent = GAME_COMPONENTS[lesson.gameType]
   const { t } = useTranslation()
+
+  // The Win Modal's "what's next" button — omitted entirely (no button
+  // rendered by WinModal) once there's truly nothing left to advance to
+  // (see getNextAfterLesson() in lessonOrdering.js, resolved in App.jsx).
+  const secondaryAction = nextLabel ? { label: nextLabel, onClick: onNext } : null
 
   // Per-lesson document title + OG/Twitter meta so a shared link carries
   // that lesson's context (see documentMeta.js for the SPA-crawler caveat).
@@ -71,12 +76,46 @@ export default function GameContainer({ lesson, onHome, onLessonComplete }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson.id])
 
+  // A clean, short, shareable URL for THIS lesson — built explicitly as
+  // `origin + pathname + ?lesson=<id>` rather than reusing
+  // window.location.href directly, since the current address can also
+  // carry a `category` param (see App.jsx's navigateToLesson) for the
+  // in-app "return to the right list on Home" behavior. That's useful
+  // internally, but not part of what should go out in a shared link —
+  // anyone opening it just needs `?lesson=<id>` to land on this exact
+  // lesson; nothing else, no long hash, no incidental extra params.
+  const shareUrl = `${window.location.origin}${window.location.pathname}?lesson=${encodeURIComponent(lesson.id)}`
+
   function handleShare() {
     playClick()
-    navigator.clipboard
-      .writeText(window.location.href)
-      .then(() => setToast({ type: 'success', message: t('linkCopied') }))
-      .catch(() => setToast({ type: 'error', message: t('linkCopyFailed') }))
+    const shareData = {
+      title: `${lesson.lessonName} — ${t('appName')}`,
+      text: lesson.lessonName,
+      url: shareUrl,
+    }
+    // Prefer the native share sheet when the platform offers one — it
+    // hands the player their own OS share targets (WhatsApp, Messages,
+    // etc.) directly, rather than silently copying to the clipboard and
+    // hoping they notice the toast and know to paste it somewhere
+    // themselves.
+    if (navigator.share) {
+      navigator.share(shareData).catch((err) => {
+        // AbortError just means the player closed the share sheet without
+        // picking anything — not a failure, no fallback needed. Any OTHER
+        // rejection (permission denied, an unsupported field, etc.) falls
+        // back to the clipboard so the action still does SOMETHING useful.
+        if (err?.name === 'AbortError') return
+        navigator.clipboard
+          .writeText(shareUrl)
+          .then(() => setToast({ type: 'success', message: t('linkCopied') }))
+          .catch(() => setToast({ type: 'error', message: t('linkCopyFailed') }))
+      })
+    } else {
+      navigator.clipboard
+        .writeText(shareUrl)
+        .then(() => setToast({ type: 'success', message: t('linkCopied') }))
+        .catch(() => setToast({ type: 'error', message: t('linkCopyFailed') }))
+    }
   }
 
   if (!GameComponent) {
@@ -125,7 +164,21 @@ export default function GameContainer({ lesson, onHome, onLessonComplete }) {
       )}
 
       <div dir={RTL_LOCKED_GAME_TYPES.has(lesson.gameType) ? 'rtl' : undefined}>
-        <GameComponent data={lesson.data} onComplete={() => onLessonComplete?.(lesson.id)} />
+        {/* key={lesson.id} — belt-and-suspenders on top of the outer
+            AnimatePresence key in App.jsx: GUARANTEES a full remount
+            (fresh internal state: wordIndex, finished, modalDismissed,
+            etc.) whenever the lesson changes, even in the hypothetical
+            case the outer key somehow didn't force one. This is exactly
+            what closes off "stale WinModal/finished state from the
+            previous lesson still showing" as a possible cause of the
+            blank-screen/frozen-modal bug when two consecutive lessons
+            share the same game type (e.g. Anagram -> Anagram). */}
+        <GameComponent
+          key={lesson.id}
+          data={lesson.data}
+          onComplete={() => onLessonComplete?.(lesson.id)}
+          secondaryAction={secondaryAction}
+        />
       </div>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

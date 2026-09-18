@@ -188,12 +188,12 @@ public/media/meow.mp3
 عند تحديد `wrongOptions` تُستخدم كما هي، ويُتجاهَل التوليد التلقائي لهذا
 السؤال بالذات. إن تُركت فارغة/غير محددة يعمل التوليد التلقائي كما كان.
 
-### 7. `Equation` (تكوين)
+### 7. `Equation` (تهجئة التشكيل)
 
 ```js
 {
   id: 'word-building-equation',
-  lessonName: 'تكوين الكلمات',
+  lessonName: 'تهجئة التشكيل: الكلمات',
   gameType: 'Equation',
   data: [
     { part1: 'ب', part2: 'اب', result: 'باب' },
