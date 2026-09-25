@@ -12,6 +12,7 @@ import { useRestartPulse } from '../hooks/useRestartPulse.js'
 import { useTimerSession } from '../hooks/useTimerSession.js'
 import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
+import SmartImage from '../components/SmartImage.jsx'
 
 // Distinct, playful background/border/text combos cycled per category, so
 // each "bin" reads as visually different at a glance — not just labeled
@@ -27,7 +28,7 @@ const ZONE_THEMES = [
 // normal in-place tile and its DragOverlay clone below, so both always
 // render identically.
 function ItemVisual({ item }) {
-  return item.type === 'image' ? <img src={item.content} alt="" className="max-h-10 object-contain" /> : item.content
+  return item.type === 'image' ? <SmartImage src={item.content} alt="" className="max-h-10 object-contain" /> : item.content
 }
 
 function DraggableItem({ item, status, disabled }) {

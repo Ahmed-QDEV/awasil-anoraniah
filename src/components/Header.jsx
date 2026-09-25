@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion'
 import { Home, Menu } from 'lucide-react'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import MuteButton from './MuteButton.jsx'
 
 // Layout note: the header deliberately hardcodes its OWN `dir="ltr"`
 // below, independent of the document's actual direction (which still
@@ -44,12 +43,11 @@ export default function Header({ title, onHome, onOpenMenu, right, minimal = fal
       dir="ltr"
       className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 bg-white/70 dark:bg-gray-900/70 backdrop-blur-sm shadow-sm sticky top-0 z-20"
     >
-      {/* Mute toggle (+ any per-screen extra, e.g. GameContainer's Share
-          button via `right`) — physical LEFT, always */}
-      <div className="flex items-center gap-2 shrink-0">
-        <MuteButton />
-        {right}
-      </div>
+      {/* Any per-screen extra (e.g. GameContainer's Share button via
+          `right`) — physical LEFT, always. The mute toggle used to live
+          here too; it now lives only in Sidebar.jsx (Appearance section)
+          to avoid the same control appearing twice. */}
+      <div className="flex items-center gap-2 shrink-0">{right}</div>
 
       <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-extrabold text-gray-700 dark:text-gray-100 truncate">
         {!minimal && (

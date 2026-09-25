@@ -1,46 +1,40 @@
 // ---------------------------------------------------------------------------
 // audioManager.js — a single, app-wide source of truth for every sound the
-// app plays: short UI/feedback SFX (click / correct / wrong) and the two
-// looping background music tracks — one for LIGHT mode, one for DARK mode
-// (swapped when the color mode changes, not tied to which screen is
-// showing), crossfaded between each other. While any lesson is open, BGM
-// is stopped entirely — see App.jsx, which calls playBgm(null) on any
-// lesson route rather than picking either track, to avoid distracting the
-// child mid-activity. Deliberately plain JS (no React) so it can be
-// called from anywhere — event handlers, game logic, hooks — without
-// prop-drilling an audio context through the whole tree. React components
-// that need to reflect the mute state (e.g. the header's mute button)
-// subscribe via `subscribeMuted`.
+// app plays: short UI/feedback SFX (click / correct / wrong) and the
+// optional looping BACKGROUND MUSIC the player picks in the sidebar.
 //
-// Autoplay policy: browsers block audio (including muted-state-independent
-// playback) until the user has interacted with the page at least once.
-// `unlockAudio()` is called on the very first pointerdown/keydown/touchstart
-// anywhere in the app (wired up in App.jsx) and does a quick play+pause on
-// every element to "prime" them, then starts home BGM if that's still the
-// active screen. All play() calls are wrapped in .catch(() => {}) throughout
-// — exactly like the existing AudioButton/GameCard audio components — since
-// a blocked/missing-file playback attempt should never break the game.
+// BACKGROUND MUSIC (changed): nothing plays by default. The available
+// tracks are listed in src/data/backgroundSounds.js; the player's choice
+// ('off' or a track id) is stored in localStorage and switched with
+// setBgmChoice(). The old automatic light/dark tracks and their
+// synthesized Web Audio "ambience pad" fallback have been REMOVED — if a
+// chosen track's file is missing the app stays silent (and the picker
+// marks it) instead of inventing a sound. Music is suspended while a
+// lesson is open — see App.jsx → setBgmSuspended().
 //
-// TEMPORARY LOCAL FALLBACK TONES (no real /media/*.mp3 files yet):
-// This project ships without real audio assets in public/media/ (only a
-// README there). Rather than stay completely silent during testing, every
-// sound has a synthesized Web Audio API fallback — simple original tones
-// generated in-browser, not hotlinked or copyrighted: a short click tick,
-// a two-note "ding" for correct, a soft two-note descending tone for wrong,
-// and a very quiet ambient pad loop for background music. See
-// playFallbackTone()/ensureAmbience() below.
+// Deliberately plain JS (no React) so it can be called from anywhere —
+// event handlers, game logic, hooks. React components that need to
+// reflect state subscribe via `subscribeMuted` / `subscribeBgm`.
 //
-// Each of the 5 sound keys independently detects, once per page load,
-// whether its real /media/*.mp3 file actually exists and loads (via the
-// <audio> element's own 'error'/'canplaythrough' events, with a short
-// timeout as a safety net) — see markLoaded()/markFailed() below. If it
-// does, that key always uses the real file and the synthesized fallback
-// for that key is never used. If a real file is missing or fails to load,
-// that key falls back to its synthesized tone for the rest of the session.
-// This means: adding real files to public/media/ later requires NO code
-// changes — the next page load will simply detect them and stop using the
-// fallback automatically, per-key.
+// Autoplay policy: browsers block audio until the user has interacted with
+// the page at least once. `unlockAudio()` is called on the very first
+// pointerdown/keydown anywhere in the app (wired up in App.jsx). All play()
+// calls are wrapped in .catch(() => {}) — a blocked/missing-file playback
+// attempt should never break the game.
+//
+// FINDING FILES: every path goes through utils/media.js, which never trusts
+// a 200 status alone (a missing file is answered with index.html + 200 by
+// both the Vite dev server and Cloudflare Pages) and also tries the other
+// common audio extensions — so `click.mp3` is found even if the file is
+// really `click.opus`.
+//
+// SFX FALLBACK TONES: click/correct/wrong still have a tiny synthesized
+// Web Audio fallback (a tick, a two-note ding, a soft descending pair) used
+// only when NO real file for that key can be found.
 // ---------------------------------------------------------------------------
+
+import { BACKGROUND_SOUNDS } from '../data/backgroundSounds.js'
+import { resolveAudioSrc, peekResolvedAudio } from './media.js'
 
 const SFX_SOURCES = {
   click: '/media/click.mp3',
@@ -48,23 +42,15 @@ const SFX_SOURCES = {
   wrong: '/media/wrong.mp3',
 }
 
-const BGM_SOURCES = {
-  light: '/media/bgm-light.mp3',
-  dark: '/media/bgm-dark.mp3',
-}
-
 const MUTE_STORAGE_KEY = 'app-muted'
+const BGM_CHOICE_KEY = 'app-bgm-choice'
+const BGM_OFF = 'off'
 const BGM_VOLUME = 0.35
 const CROSSFADE_MS = 700
 const FADE_STEP_MS = 40
-// How long to wait for a real media file to at least start loading before
-// assuming it's missing/broken and switching that key to its synthesized
-// fallback. A same-origin 404 typically fires its 'error' event almost
-// immediately, so this is only a safety net for slower/ambiguous cases.
+// How long to wait for a real SFX file to start loading before assuming
+// it's missing/broken and switching that key to its synthesized fallback.
 const LOAD_DETECTION_TIMEOUT_MS = 1200
-// The synthesized ambience pad is deliberately very quiet — it's a
-// placeholder, not a finished music track.
-const AMBIENCE_FALLBACK_PEAK = 0.05
 
 function readStoredMuted() {
   try {
@@ -81,25 +67,38 @@ function readStoredMuted() {
   }
 }
 
+function readStoredBgmChoice() {
+  try {
+    const stored = localStorage.getItem(BGM_CHOICE_KEY)
+    if (stored && BACKGROUND_SOUNDS.some((sound) => sound.id === stored)) return stored
+  } catch {
+    /* non-fatal */
+  }
+  return BGM_OFF // default: no background music
+}
+
 let muted = readStoredMuted()
 let unlocked = false
-let activeBgmKey = null // 'light' | 'dark' | null — null means "silent" (used while a lesson is open, see App.jsx)
+let bgmChoice = readStoredBgmChoice() // 'off' | a track id from backgroundSounds.js
+let bgmSuspended = false // true while a lesson is open — see setBgmSuspended()
+let bgmRequest = 0 // bumped on every sync so a slow async start can't override a newer choice
 const listeners = new Set()
+const bgmListeners = new Set()
 
-// Lazily-created <audio> elements, keyed by src — created on first use so
-// nothing tries to fetch a file before it's actually needed.
+// Lazily-created <audio> elements — created on first use so nothing tries
+// to fetch a file before it's actually needed. SFX keyed by 'click' etc.,
+// BGM keyed by track id.
 const sfxEls = {}
 const bgmEls = {}
-// Per-track fade interval handles, so a rapid home <-> lesson <-> home
-// switch cancels any fade already in flight instead of fighting it.
+// Per-track fade interval handles, so a rapid switch cancels any fade
+// already in flight instead of fighting it.
 const fadeIntervals = {}
 
-// Per-key fallback state — see the big comment above. `useFallback[key]`
-// is only ever set to true (once decided, real files never "come back"
-// mid-session without a reload, which is fine since a reload is exactly
-// when the next detection happens).
-const useFallback = { click: false, correct: false, wrong: false, light: false, dark: false }
-const fallbackDecided = { click: false, correct: false, wrong: false, light: false, dark: false }
+// Per-key SFX fallback state. `useFallback[key]` is only ever set to true
+// (once decided, real files never "come back" mid-session without a
+// reload, which is fine since a reload is exactly when detection reruns).
+const useFallback = { click: false, correct: false, wrong: false }
+const fallbackDecided = { click: false, correct: false, wrong: false }
 
 function markFailed(key) {
   if (fallbackDecided[key]) return
@@ -122,7 +121,9 @@ function attachLoadDetection(el, key) {
 
 function getSfxEl(key) {
   if (!sfxEls[key]) {
-    const el = new Audio(SFX_SOURCES[key])
+    // Prefer the already-resolved URL (right extension, real audio) when
+    // the start-up lookup below has finished; otherwise the path as written.
+    const el = new Audio(peekResolvedAudio(SFX_SOURCES[key]) || SFX_SOURCES[key])
     el.preload = 'auto'
     attachLoadDetection(el, key)
     sfxEls[key] = el
@@ -130,20 +131,12 @@ function getSfxEl(key) {
   return sfxEls[key]
 }
 
-function getBgmEl(key) {
-  if (!bgmEls[key]) {
-    const el = new Audio(BGM_SOURCES[key])
-    el.loop = true
-    el.preload = 'auto'
-    el.volume = 0
-    attachLoadDetection(el, key)
-    bgmEls[key] = el
-  }
-  return bgmEls[key]
-}
-
 function notify() {
   listeners.forEach((cb) => cb(muted))
+}
+
+function notifyBgm() {
+  bgmListeners.forEach((cb) => cb(bgmChoice))
 }
 
 function clearFade(key) {
@@ -188,10 +181,10 @@ function getAudioCtx() {
   return audioCtx
 }
 
-// A single shared gain node that EVERY Web Audio sound (fallback SFX
-// tones AND the ambience pad) is routed through, instead of connecting
+// A single shared gain node that EVERY Web Audio sound (the fallback SFX
+// tones) is routed through, instead of connecting
 // straight to ctx.destination. This is what makes mute instant for the
-// synthesized audio path: a currently-playing tone or ambience loop is a
+// synthesized audio path: a currently-playing tone is a
 // set of already-scheduled oscillator nodes that can't individually be
 // "found and paused" after the fact — but they're all downstream of this
 // one gain node, so setting its value to 0 silences literally everything
@@ -246,78 +239,6 @@ function playFallbackTone(key) {
   }
 }
 
-// Ambience fallback: a very quiet, slowly "breathing" two-note pad loop —
-// a placeholder for real background music, not intended as a finished
-// track. Light and dark mode use different (but related) note pairs so
-// switching between them is still audibly distinguishable, matching the
-// same intent as the real bgm-light.mp3/bgm-dark.mp3 crossfade.
-const AMBIENCE_FREQS = {
-  light: [261.63, 329.63], // C4 + E4 — warm, open, brighter for daytime
-  dark: [220.0, 277.18], // A3 + C#4 — a touch lower/calmer for nighttime
-}
-
-const ambienceNodes = {} // key -> { masterGain, oscillators, lfo }
-
-function ensureAmbience(key) {
-  const ctx = getAudioCtx()
-  if (!ctx || ambienceNodes[key]) return
-  const masterGain = getMasterFallbackGain()
-  const trackGain = ctx.createGain()
-  trackGain.gain.value = 0
-  trackGain.connect(masterGain || ctx.destination)
-
-  const oscillators = AMBIENCE_FREQS[key].map((freq) => {
-    const osc = ctx.createOscillator()
-    osc.type = 'sine'
-    osc.frequency.value = freq
-    const oscGain = ctx.createGain()
-    oscGain.gain.value = 0.5 // relative balance between the pair; absolute level is trackGain
-    osc.connect(oscGain).connect(trackGain)
-    osc.start()
-    return osc
-  })
-
-  // A slow amplitude LFO so the pad gently "breathes" rather than droning
-  // at a perfectly flat volume — subtle, not a vibrato/tremolo effect.
-  const lfo = ctx.createOscillator()
-  lfo.frequency.value = 0.12
-  const lfoGain = ctx.createGain()
-  lfoGain.gain.value = AMBIENCE_FALLBACK_PEAK * 0.2
-  lfo.connect(lfoGain).connect(trackGain.gain)
-  lfo.start()
-
-  ambienceNodes[key] = { masterGain: trackGain, oscillators, lfo }
-}
-
-function fadeAmbience(key, target) {
-  const ctx = getAudioCtx()
-  if (!ctx) return
-  ensureAmbience(key)
-  const node = ambienceNodes[key]
-  if (!node) return
-  const now = ctx.currentTime
-  node.masterGain.gain.cancelScheduledValues(now)
-  node.masterGain.gain.setValueAtTime(Math.max(0.0001, node.masterGain.gain.value), now)
-  node.masterGain.gain.linearRampToValueAtTime(Math.max(0.0001, target), now + CROSSFADE_MS / 1000)
-  // Land exactly on 0 rather than the ~0.0001 floor exponential/linear
-  // ramps need to avoid "can't ramp to 0" errors — otherwise a fully
-  // faded-out pad would keep a barely-audible residual forever.
-  if (target === 0) {
-    node.masterGain.gain.setTargetAtTime(0, now + CROSSFADE_MS / 1000, 0.01)
-  }
-}
-
-// Instantly (not gradually) silences the ambience track's own gain node —
-// used only by the immediate-mute path below. Distinct from fadeAmbience,
-// which is the normal gradual crossfade used for switching tracks.
-function hardSilenceAmbience(key) {
-  const ctx = getAudioCtx()
-  const node = ambienceNodes[key]
-  if (!ctx || !node) return
-  node.masterGain.gain.cancelScheduledValues(ctx.currentTime)
-  node.masterGain.gain.setValueAtTime(0, ctx.currentTime)
-}
-
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -330,13 +251,13 @@ export function unlockAudio() {
   const ctx = getAudioCtx()
   if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {})
 
-  // Prime every real-file element with a muted play/pause so later real
-  // playback isn't the browser's *first* play attempt (which is what gets
-  // blocked) — and, as a side effect, this is also what triggers each
-  // element's 'error'/'canplaythrough' events promptly, so fallback
-  // detection resolves quickly rather than waiting for the first real SFX.
-  ;[...Object.keys(SFX_SOURCES), ...Object.keys(BGM_SOURCES)].forEach((key) => {
-    const el = SFX_SOURCES[key] ? getSfxEl(key) : getBgmEl(key)
+  // Prime every SFX element with a muted play/pause so later real playback
+  // isn't the browser's *first* play attempt (which is what gets blocked)
+  // — and, as a side effect, this triggers each element's 'error'/
+  // 'canplaythrough' events promptly, so fallback detection resolves
+  // quickly rather than waiting for the first real SFX.
+  Object.keys(SFX_SOURCES).forEach((key) => {
+    const el = getSfxEl(key)
     const prevMuted = el.muted
     el.muted = true
     el.play()
@@ -349,9 +270,8 @@ export function unlockAudio() {
         el.muted = prevMuted
       })
   })
-  // Resume whichever BGM was meant to be playing (playBgm may have been
-  // called before the user interacted, and silently no-op'd).
-  if (activeBgmKey) playBgm(activeBgmKey)
+  // Start the chosen background music, if any (syncBgm was a no-op until now).
+  syncBgm()
 }
 
 function playSfx(key) {
@@ -376,45 +296,181 @@ export const playClick = () => playSfx('click')
 export const playCorrect = () => playSfx('correct')
 export const playWrong = () => playSfx('wrong')
 
+// Plays an arbitrary, author-supplied audio file — used for a lesson
+// item/question's own `introAudio` (plays as it appears on screen) and
+// `successAudio` (plays right after the player solves it), across every
+// game type. Deliberately separate from playSfx()/SFX_SOURCES above:
+// those are a small FIXED set of app-wide UI sounds (click/correct/wrong)
+// each with a synthesized fallback tone; this instead plays whatever
+// arbitrary path a lesson author put in their own data — no fallback
+// tone applies (there's nothing sensible to synthesize in place of a
+// missing lesson audio clip), and a missing/broken file should just
+// silently not play anything rather than break the game.
+//
+// Safe to call with `null`/`undefined`/`''` (no-ops) — every call site
+// below already looks like `playCustomAudio(item.introAudio)`, so the
+// common case of a lesson simply not defining this field never needs its
+// own guard at the call site.
 /**
- * Crossfades background music to `key` ('light' | 'dark' — matching the
- * app's current color MODE, not the color theme), or fades everything
- * out if `key` is null/undefined (used while a lesson is open — see
- * App.jsx, which stops BGM entirely on any lesson route to avoid
- * distraction, rather than playing a third "lesson" track). Safe to call
- * repeatedly with the same key (no-ops once that track is already the
- * active one). Each of 'light'/'dark' independently uses either the real
- * file or the synthesized ambience fallback, per that key's own detected
- * state.
+ * Plays a one-off custom audio clip (a lesson's introAudio/successAudio).
+ *
+ * `onEnded` (optional), if given, is ALWAYS called exactly once, whether
+ * the clip actually played to completion or not — no src, a muted app, a
+ * missing file, a decode error, or autoplay being blocked all call it
+ * immediately instead of playing anything. This lets a caller that needs
+ * to know "the clip is done, one way or another" (e.g. QuickTestGame
+ * gating its answer options on the prompt audio finishing) never get
+ * stuck waiting on a clip that silently never plays.
+ *
+ * Returns a `cancel()` handle: stops playback (if any) and suppresses the
+ * `onEnded` call that would otherwise follow — call it when the caller
+ * moves on before the clip would naturally finish (question changed,
+ * restarted, unmounted), so a late `onEnded` can't act on stale state.
  */
-export function playBgm(key) {
-  activeBgmKey = key || null
-  if (!unlocked) return // wait for the first user gesture — see unlockAudio()
+export function playCustomAudio(src, { onEnded } = {}) {
+  let cancelled = false
+  let el = null
+  const finish = () => {
+    if (cancelled) return
+    cancelled = true // finish() itself is one-shot, same as the contract above
+    onEnded?.()
+  }
 
-  Object.keys(BGM_SOURCES).forEach((otherKey) => {
-    const isTarget = otherKey === key
+  if (!src || muted) {
+    finish()
+    return { cancel: () => {} }
+  }
 
-    if (useFallback[otherKey]) {
-      fadeAmbience(otherKey, isTarget && !muted ? AMBIENCE_FALLBACK_PEAK : 0)
+  const play = (url) => {
+    if (cancelled) return
+    if (!url || muted) {
+      finish() // not found (already logged by resolveAudioSrc) or muted meanwhile
       return
     }
-
-    const el = getBgmEl(otherKey)
-    if (isTarget) {
-      if (muted) return
-      if (el.paused) {
-        el.volume = 0
-        el.play().catch(() => {})
-      }
-      fadeTo(el, BGM_VOLUME, otherKey)
-    } else if (!el.paused) {
-      fadeTo(el, 0, otherKey)
+    try {
+      el = new Audio(url)
+      el.addEventListener('ended', finish)
+      el.addEventListener('error', () => {
+        // eslint-disable-next-line no-console
+        console.warn(`[playCustomAudio] "${url}" failed to play (MediaError code: ${el.error?.code ?? 'unknown'}).`)
+        finish()
+      })
+      el.play().catch(() => {
+        /* Missing/broken file, or (rarely) autoplay still blocked despite
+           the app's own unlock-on-first-gesture handling — non-fatal, this
+           is a nice-to-have cue layered on top of the game, but callers
+           waiting on `onEnded` still need to be released. */
+        finish()
+      })
+    } catch {
+      finish()
     }
-  })
+  }
+  // Same-tick when the path is already resolved; a quick lookup the first time.
+  const cached = peekResolvedAudio(src)
+  if (cached !== undefined) play(cached)
+  else resolveAudioSrc(src).then(play)
+
+  return {
+    cancel: () => {
+      if (cancelled) return
+      cancelled = true
+      if (el) {
+        el.pause()
+        el.removeEventListener('ended', finish)
+      }
+    },
+  }
 }
 
-export function stopBgm() {
-  playBgm(null)
+// ---------------------------------------------------------------------------
+// Background music
+// ---------------------------------------------------------------------------
+
+function findTrack(id) {
+  return BACKGROUND_SOUNDS.find((sound) => sound.id === id)
+}
+
+// Makes the actual audio match the current state: plays the chosen track
+// only if music is ON (a track is chosen), the app is not muted, audio has
+// been unlocked by a first gesture, and no lesson is open; fades every
+// other track out. Safe to call any number of times.
+function syncBgm() {
+  const request = ++bgmRequest
+  const wantedId = !muted && unlocked && !bgmSuspended && bgmChoice !== BGM_OFF ? bgmChoice : null
+
+  Object.entries(bgmEls).forEach(([id, el]) => {
+    if (id !== wantedId && !el.paused) fadeTo(el, 0, id)
+  })
+  if (!wantedId) return
+
+  const track = findTrack(wantedId)
+  if (!track) return
+
+  const start = (url) => {
+    if (request !== bgmRequest) return // a newer sync superseded this one
+    if (!url) return // file not found — stay silent (the picker shows why)
+    let el = bgmEls[wantedId]
+    if (!el) {
+      el = new Audio(url)
+      el.loop = true
+      el.preload = 'auto'
+      el.volume = 0
+      bgmEls[wantedId] = el
+    }
+    if (el.paused) {
+      el.volume = 0
+      el.play().catch(() => {})
+    }
+    fadeTo(el, BGM_VOLUME, wantedId)
+  }
+
+  // Synchronous when the path is already resolved (keeps play() inside the
+  // user's click on mobile Safari); async only the very first time.
+  const cached = peekResolvedAudio(track.src)
+  if (cached !== undefined) start(cached)
+  else resolveAudioSrc(track.src).then(start)
+}
+
+/** The player's current background-music choice: 'off' or a track id. */
+export function getBgmChoice() {
+  return bgmChoice
+}
+
+/**
+ * Picks the background music: pass a track id from backgroundSounds.js, or
+ * 'off' / null for none. Choosing an actual track also UNMUTES the app —
+ * choosing music while everything is muted (the first-visit default) and
+ * hearing nothing would look like a bug.
+ */
+export function setBgmChoice(id) {
+  const next = id && findTrack(id) ? id : BGM_OFF
+  bgmChoice = next
+  try {
+    localStorage.setItem(BGM_CHOICE_KEY, next)
+  } catch {
+    /* non-fatal */
+  }
+  if (next !== BGM_OFF && muted) {
+    setMuted(false) // calls syncBgm() itself
+  } else {
+    syncBgm()
+  }
+  notifyBgm()
+}
+
+/** App.jsx calls this with `true` while a lesson is open (music pauses) and `false` back on the lists. */
+export function setBgmSuspended(next) {
+  const value = !!next
+  if (bgmSuspended === value) return
+  bgmSuspended = value
+  syncBgm()
+}
+
+/** React components call this (in a useEffect) to stay in sync with the music choice. */
+export function subscribeBgm(callback) {
+  bgmListeners.add(callback)
+  return () => bgmListeners.delete(callback)
 }
 
 export function isMuted() {
@@ -432,49 +488,33 @@ export function setMuted(next) {
   if (muted) {
     // MUTING must be INSTANT, not a gradual fade — every currently
     // playing sound source, of every kind, goes silent in this one call:
-    //   - real HTMLAudioElement SFX (click/correct/wrong mp3s), if one
-    //     happens to be mid-playback right now — .pause() stops it dead,
-    //     rather than just flagging it "muted" while it keeps running
-    //   - both real BGM <audio> elements (home/lesson), regardless of
-    //     which is currently the crossfade target
-    //   - the single shared Web Audio master gain — this alone silences
-    //     any in-flight fallback tone (click/correct/wrong) AND both
-    //     ambience pad loops in one stroke, since everything synthesized
-    //     is routed through it (see getMasterFallbackGain)
-    Object.values(bgmEls).forEach((el) => {
+    //   - real HTMLAudioElement SFX, if one happens to be mid-playback
+    //   - every background-music <audio> element
+    //   - the single shared Web Audio master gain, which silences any
+    //     in-flight synthesized SFX tone in one stroke
+    Object.entries(bgmEls).forEach(([id, el]) => {
+      clearFade(id)
       if (el && !el.paused) el.pause()
     })
     Object.values(sfxEls).forEach((el) => {
       if (el && !el.paused) el.pause()
     })
-    clearFade('light')
-    clearFade('dark')
     const ctx = getAudioCtx()
     const masterGain = getMasterFallbackGain()
     if (ctx && masterGain) {
       masterGain.gain.cancelScheduledValues(ctx.currentTime)
       masterGain.gain.setValueAtTime(0, ctx.currentTime)
     }
-    // Also zero each ambience track's own gain (belt-and-suspenders —
-    // the master gain above already silences them, but this keeps their
-    // individual state consistent so a later fadeAmbience() call starts
-    // from an accurate "0" rather than whatever level it was at).
-    Object.keys(ambienceNodes).forEach(hardSilenceAmbience)
   } else {
-    // Unmuting: restore the Web Audio master gain immediately (this does
-    // NOT itself make anything audible — nothing is scheduled to play
-    // until playBgm()/playSfx() are called again), then resume BGM
-    // through the normal playBgm() crossfade-in, which already respects
-    // the autoplay-unlock gate and won't spin up a duplicate <audio> or
-    // ambience instance since getSfxEl/getBgmEl/ensureAmbience are all
-    // idempotent per key.
+    // Unmuting: restore the Web Audio master gain immediately (nothing is
+    // scheduled to play until a sound is triggered again).
     const ctx = getAudioCtx()
     if (ctx && masterFallbackGain) {
       masterFallbackGain.gain.cancelScheduledValues(ctx.currentTime)
       masterFallbackGain.gain.setValueAtTime(1, ctx.currentTime)
     }
-    if (activeBgmKey) playBgm(activeBgmKey)
   }
+  syncBgm() // stops music when muted (also cancels a pending start), resumes the chosen track when unmuted
   notify()
 }
 
@@ -486,4 +526,19 @@ export function toggleMuted() {
 export function subscribeMuted(callback) {
   listeners.add(callback)
   return () => listeners.delete(callback)
+}
+
+// Start looking up the real files right away (a HEAD request each), so by
+// the time the first sound is needed the right extension is already known.
+// Failures are silent here — a missing SFX file simply flips that key to
+// its synthesized fallback tone.
+if (typeof window !== 'undefined') {
+  Object.entries(SFX_SOURCES).forEach(([key, src]) => {
+    resolveAudioSrc(src).then((url) => {
+      if (!url) markFailed(key)
+    })
+  })
+  BACKGROUND_SOUNDS.forEach((sound) => {
+    resolveAudioSrc(sound.src)
+  })
 }

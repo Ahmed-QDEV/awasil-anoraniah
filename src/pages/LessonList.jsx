@@ -10,6 +10,7 @@ import { groupLessonsByCategory, getNextNonEmptyCategory } from '../utils/lesson
 import { categoryGradient } from '../utils/categoryColors.js'
 import { TAP_BOUNCE, HOVER_BOUNCE } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
+import { toArabicDigits } from '../utils/arabicNumerals.js'
 
 // Same row-gap/column-gap pair used by BOTH grids on this screen (the
 // categories grid and, inside a category, the lesson-cards grid) — the
@@ -118,37 +119,45 @@ function CategoryCard({ category, index, completedCount, total, gameTypesInCateg
         isComplete ? 'ring-4 ring-white shadow-[0_0_22px_rgba(255,255,255,0.85)]' : ''
       }`}
     >
+      {/* Header row: the big category number on one side, the game-type
+          dots on the other. No click/navigation arrow any more — the
+          whole card is already visibly tappable (shadow + hover/tap
+          motion), so a chevron was redundant. Arabic-Indic numerals
+          (١٢٣...) per spec, at a much larger size than before so the
+          number reads as the card's primary landmark. Relies on the
+          page's own RTL layout (no dir override here) to land the
+          number on the physical right and the dots on the physical
+          left, exactly as ordered below. */}
       <div className="flex items-center justify-between gap-3">
-        <span className="w-10 h-10 rounded-2xl bg-white/25 text-white flex items-center justify-center font-extrabold text-lg shrink-0">
-          {index + 1}
+        <span className="font-extrabold text-white leading-none text-4xl sm:text-5xl drop-shadow-sm shrink-0">
+          {toArabicDigits(index + 1)}
         </span>
-        {/* Points "into" the card, i.e. toward where tapping takes you —
-            content here is always Arabic/RTL (see CategoryHeading.jsx),
-            so "forward" is visually left regardless of the UI language. */}
-        <ChevronLeft className="w-5 h-5 text-white/70 shrink-0" />
-      </div>
-      <CategoryHeading category={category} light />
 
-      {/* Game-type indicator dots — one per DISTINCT game type this
-          category contains, each colored with that exact game type's own
-          fixed identity color (gameTypes.js's `hex`, the same color used
-          for that type everywhere else in the app — its lesson-card
-          gradient, its icon, its animated-background particles). Gives a
-          quick "what kinds of games are in here" preview before tapping
-          in. A white ring makes each dot legible against every one of
-          the (very different) card background hues. */}
-      {gameTypesInCategory.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {gameTypesInCategory.map((gt) => (
-            <span
-              key={gt}
-              className="w-3 h-3 rounded-full ring-2 ring-white/80"
-              style={{ backgroundColor: GAME_TYPES[gt]?.hex || '#ffffff' }}
-              title={GAME_TYPES[gt]?.label}
-            />
-          ))}
-        </div>
-      )}
+        {/* Game-type indicator dots — one per DISTINCT game type this
+            category contains, each colored with that exact game type's
+            own fixed identity color (gameTypes.js's `hex`, the same
+            color used for that type everywhere else in the app — its
+            lesson-card gradient, its icon, its animated-background
+            particles). Gives a quick "what kinds of games are in here"
+            preview before tapping in. A white ring makes each dot
+            legible against every one of the (very different) card
+            background hues. Kept small and deliberately secondary to
+            the number above. */}
+        {gameTypesInCategory.length > 0 && (
+          <div className="flex items-center gap-1 flex-wrap justify-end">
+            {gameTypesInCategory.map((gt) => (
+              <span
+                key={gt}
+                className="w-2 h-2 rounded-full ring-1 ring-white/80"
+                style={{ backgroundColor: GAME_TYPES[gt]?.hex || '#ffffff' }}
+                title={GAME_TYPES[gt]?.label}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <CategoryHeading category={category} light />
 
       <CategoryProgress completedCount={completedCount} total={total} light complete={isComplete} />
     </motion.button>

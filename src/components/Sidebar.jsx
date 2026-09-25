@@ -1,18 +1,20 @@
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall, Sun, Moon } from 'lucide-react'
+import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall, Sun, Moon, Volume2, VolumeX } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick } from '../utils/audioManager.js'
+import { playClick, isMuted, toggleMuted, subscribeMuted } from '../utils/audioManager.js'
 import Select from './Select.jsx'
+import BackgroundMusicPicker from './BackgroundMusicPicker.jsx'
 import { BubblesIcon, ShapesComboIcon, ArabicLetterMark } from './animatedBackgroundIcons.jsx'
 
 const THEME_OPTIONS = [
   { value: 'pink', key: 'pink', swatch: 'bg-[#FF4F9A]' },
   { value: 'blue', key: 'lightBlue', swatch: 'bg-[#38BDF8]' },
-  // Sapphire (ياقوتي) — a deep jewel-tone navy/blue, distinct from the
-  // lighter "لبني" theme above. Rendered as a two-tone swatch (a small
-  // gradient) so it visually reads as "richer" than a flat blue circle.
-  { value: 'sapphire', key: 'sapphire', swatch: 'bg-gradient-to-br from-[#1e3a8a] to-[#2563eb]' },
+  // Green (أخضر) — the app's default theme, replacing the old Sapphire
+  // (navy/blue) option. Two-tone swatch for the same "richer than a flat
+  // circle" reason as before.
+  { value: 'green', key: 'green', swatch: 'bg-gradient-to-br from-[#15803d] to-[#16a34a]' },
 ]
 
 // Every option carries its own icon — never text-only. All four are
@@ -53,6 +55,16 @@ export default function Sidebar({
 }) {
   const { canInstall, install } = useInstallPrompt()
   const { t, language, setLanguage, languages } = useTranslation()
+  const [muted, setMutedState] = useState(isMuted)
+
+  useEffect(() => subscribeMuted(setMutedState), [])
+
+  function handleToggleMuted() {
+    // Toggle first so a click that's un-muting also gets to hear itself.
+    const wasMuted = muted
+    toggleMuted()
+    if (wasMuted) playClick()
+  }
 
   function handleDragEnd(_, info) {
     if (info.offset.x > CLOSE_DRAG_THRESHOLD || info.velocity.x > CLOSE_VELOCITY_THRESHOLD) {
@@ -210,6 +222,41 @@ export default function Sidebar({
                   </motion.button>
                 </div>
 
+                {/* كتم الصوت — the app-wide sound toggle (click/correct/
+                    wrong feedback SFX, and lesson intro/success clips). It
+                    used to live in the Header; now it lives here with
+                    every other sound/appearance control. This is separate
+                    from "أصوات الطبيعة" below, which only controls the
+                    optional looping background sound. */}
+                <div className="flex items-center justify-between gap-3 mb-4 bg-gray-50 dark:bg-gray-800/60 rounded-xl px-3.5 py-2.5">
+                  <span className="flex items-center gap-2 font-bold text-sm text-gray-600 dark:text-gray-300">
+                    {muted ? <VolumeX className="w-4 h-4 text-gray-400" /> : <Volume2 className="w-4 h-4 text-candy-purple" />}
+                    {t(muted ? 'unmute' : 'mute')}
+                  </span>
+                  <motion.button
+                    whileTap={{ scale: 0.92 }}
+                    onClick={handleToggleMuted}
+                    role="switch"
+                    aria-checked={!muted}
+                    aria-label={muted ? t('unmute') : t('mute')}
+                    className={`w-14 h-8 rounded-full p-1 flex transition-colors shrink-0 ${
+                      !muted ? 'bg-candy-purple justify-end' : 'bg-gray-300 justify-start'
+                    }`}
+                  >
+                    <motion.span
+                      layout
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                      className="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center"
+                    >
+                      {muted ? (
+                        <VolumeX className="w-3.5 h-3.5 text-gray-400" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5 text-candy-purple" />
+                      )}
+                    </motion.span>
+                  </motion.button>
+                </div>
+
                 <div className="grid grid-cols-3 gap-2">
                   {THEME_OPTIONS.map((opt) => (
                     <motion.button
@@ -299,6 +346,10 @@ export default function Sidebar({
                   })}
                 </div>
               </section>
+
+              {/* الموسيقى الخلفية — nothing plays by default; the player
+                  chooses a track (or none) from src/data/backgroundSounds.js. */}
+              <BackgroundMusicPicker />
 
               {/* الدعم — WhatsApp */}
               {WHATSAPP_NUMBER && (

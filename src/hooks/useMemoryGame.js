@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { buildGameCards, gridColumnsFor } from '../utils/gameLogic.js'
 import { fireConfetti } from '../utils/confettiBurst.js'
 import { CORRECT_DELAY_MS } from '../utils/motionPresets.js'
-import { playCorrect, playWrong } from '../utils/audioManager.js'
+import { playCorrect, playWrong, playCustomAudio } from '../utils/audioManager.js'
 import { useTimerSession } from './useTimerSession.js'
 
 // Must match the CSS flip transition duration in index.css
@@ -102,6 +102,12 @@ export function useMemoryGame(pairs) {
               return next
             })
             playCorrect()
+            // This pair's own `successAudio` (if any — GUIDE.md), the
+            // instant IT specifically is matched — not tied to whether
+            // the whole board is finished yet (that's triggerWin() below,
+            // a separate concern: matching the last pair fires both this
+            // AND, a moment later, the win fanfare).
+            playCustomAudio(pairs.find((p) => p.id === pairId)?.successAudio)
             setLocked(false)
             setMatchedPairIds((current) => {
               if (current.size === totalPairs) triggerWin()

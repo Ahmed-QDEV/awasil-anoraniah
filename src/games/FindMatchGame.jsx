@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import WinModal from '../components/WinModal.jsx'
 import AudioButton from '../components/AudioButton.jsx'
@@ -6,11 +6,12 @@ import { fireConfetti, miniConfettiBurst } from '../utils/confettiBurst.js'
 import { shuffle } from '../utils/gameLogic.js'
 import { TAP_BOUNCE, HOVER_BOUNCE, WRONG_SHAKE_ANIMATE, WRONG_SHAKE_TRANSITION, CORRECT_COLOR_TRANSITION, CORRECT_DELAY_MS } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick, playCorrect, playWrong } from '../utils/audioManager.js'
+import { playClick, playCorrect, playWrong, playCustomAudio } from '../utils/audioManager.js'
 import { useRestartPulse } from '../hooks/useRestartPulse.js'
 import { useTimerSession } from '../hooks/useTimerSession.js'
 import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg, cardFg } from '../utils/cardFeedbackColors.js'
+import SmartImage from '../components/SmartImage.jsx'
 
 // Builds the choice grid for question `index`: the correct answer plus up
 // to 3 distractors.
@@ -66,6 +67,14 @@ export default function FindMatchGame({ data: questions, onComplete, secondaryAc
 
   const current = questions[index]
 
+  // Plays the question's own `introAudio` (if any — see GUIDE.md) the
+  // moment it appears on screen: every time `index` changes, including
+  // question 1 on mount and after Restart resets back to it.
+  useEffect(() => {
+    playCustomAudio(current.introAudio)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index])
+
   function handleChoose(choice) {
     if (selectedId || celebrating) return
     const correct = choice.content === current.answer.content
@@ -78,6 +87,7 @@ export default function FindMatchGame({ data: questions, onComplete, secondaryAc
       setCelebrating(true)
       session.setTimeoutSafe(() => {
         playCorrect()
+        playCustomAudio(current.successAudio)
         miniConfettiBurst()
         goNext()
       }, CORRECT_DELAY_MS)
@@ -132,7 +142,7 @@ export default function FindMatchGame({ data: questions, onComplete, secondaryAc
 
       <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-md border-4 border-rose-200 dark:border-rose-900 p-6 w-full text-center min-h-[7rem] flex items-center justify-center">
         {current.prompt.type === 'image' ? (
-          <img src={current.prompt.content} alt="" className="max-h-40 mx-auto object-contain" />
+          <SmartImage src={current.prompt.content} alt="" className="max-h-40 mx-auto object-contain" />
         ) : current.prompt.type === 'audio' ? (
           <AudioButton src={current.prompt.content} size="lg" />
         ) : (
@@ -188,7 +198,7 @@ export default function FindMatchGame({ data: questions, onComplete, secondaryAc
             >
               <span className="relative z-10 flex items-center justify-center">
                 {choice.type === 'image' ? (
-                  <img src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />
+                  <SmartImage src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />
                 ) : choice.type === 'audio' ? (
                   <AudioButton src={choice.content} />
                 ) : (

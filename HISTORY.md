@@ -17,11 +17,24 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 0.4.0 | 2026-09-25 | Nature sounds, section cards, green theme, new quick test and smoother puzzle |
 | 0.3.0 | 2026-09-18 | New spelling lessons, section colours and lesson ordering (74 lessons) |
 | 0.2.0 | 2026-09-13 | Lesson restructuring and game improvements (69 lessons) |
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 0.4.0 — Nature sounds, section cards, green theme, new quick test and smoother puzzle
+
+**Date:** 2026-09-25  
+**Source:** `anoraniah-updated-11.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- Fix for missing audio/image files: `media.js` now tries the available file extensions automatically, plus a `SmartImage` component.
+- Background sound picker: "Music" became "Nature sounds" (`BackgroundMusicPicker`), the mute button was removed from the header, and background sound is no longer tied to dark mode.
+- Cards for the ten sections, and a "green" theme replacing "ruby".
+- Quick-test flow reworked, and smoother drag and drop in the puzzle game.
+- Translations for the new terms in all five languages.
 
 ## Version 0.3.0 — New spelling lessons, section colours and lesson ordering (74 lessons)
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { RotateCcw, ImageOff } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import WinModal from '../components/WinModal.jsx'
 import { fireConfetti, miniConfettiBurst } from '../utils/confettiBurst.js'
 import { shuffle } from '../utils/gameLogic.js'
@@ -14,9 +14,10 @@ import {
   CORRECT_DELAY_MS,
 } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick, playCorrect, playWrong } from '../utils/audioManager.js'
+import { playClick, playCorrect, playWrong, playCustomAudio } from '../utils/audioManager.js'
 import { useRestartPulse } from '../hooks/useRestartPulse.js'
 import { useTimerSession } from '../hooks/useTimerSession.js'
+import SmartImage from '../components/SmartImage.jsx'
 
 const IDLE_MS = 5000
 
@@ -60,10 +61,20 @@ export default function AnagramGame({ data: entries, onComplete, secondaryAction
   const currentBlocks = entries[wordIndex]?.blocks || []
   const currentWord = entries[wordIndex]?.word || currentBlocks.join('')
   const currentImage = entries[wordIndex]?.image || null
+  const currentIntroAudio = entries[wordIndex]?.introAudio || null
+  const currentSuccessAudio = entries[wordIndex]?.successAudio || null
 
   useEffect(() => {
     setImageFailed(false)
   }, [currentImage])
+
+  // Plays the word's own `introAudio` (if any — see GUIDE.md) the moment
+  // it appears on screen, i.e. every time `wordIndex` changes (including
+  // the very first word on mount, and after Restart resets back to 0).
+  useEffect(() => {
+    playCustomAudio(currentIntroAudio)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wordIndex])
 
   // Idle animation: if nothing is tapped for 5s, the pool letters start a
   // playful wiggle/bounce loop to draw the child's attention back in.
@@ -147,6 +158,7 @@ export default function AnagramGame({ data: entries, onComplete, secondaryAction
           setCelebrating(true)
           session.setTimeoutSafe(() => {
             playCorrect()
+            playCustomAudio(currentSuccessAudio)
             miniConfettiBurst()
             goNext()
           }, CORRECT_DELAY_MS)
@@ -197,36 +209,30 @@ export default function AnagramGame({ data: entries, onComplete, secondaryAction
         {t('anagramWord')} {wordIndex + 1} {t('of')} {entries.length}
       </p>
 
-      {/* Image hint area above the scrambled letters — ALWAYS rendered at
-          a fixed size (never conditionally omitted), whether the current
-          word has a real image, no image at all, or one that failed to
-          load. Previously this whole block only rendered when
-          `currentImage` was truthy, so a lesson entry with no image (or
-          one whose URL failed) collapsed the space entirely and made the
-          board jump vertically on mobile as the child moved between
-          words. Now every word gets the same reserved frame; only its
-          CONTENTS differ (real image vs. a clearly-labeled placeholder). */}
-      <motion.div
-        key={currentImage || `no-image-${wordIndex}`}
-        initial={{ opacity: 0, scale: 0.85 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={SPRING_BOUNCE}
-        className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl overflow-hidden shadow-lg border-4 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center shrink-0"
-      >
-        {currentImage && !imageFailed ? (
-          <img
-            src={currentImage}
-            alt=""
-            className="w-full h-full object-cover"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="flex flex-col items-center gap-1.5 text-amber-400 dark:text-amber-600 px-2 text-center">
-            <ImageOff className="w-9 h-9" />
-            <span className="text-[11px] sm:text-xs font-bold leading-tight">لا توجد صورة</span>
-          </div>
-        )}
-      </motion.div>
+      {/* Image hint area above the scrambled letters — only rendered at
+          all when this word actually HAS a usable image (an `image` field
+          was given AND it hasn't failed to load). No `image` field, or a
+          URL that 404s, now means NO reserved box, no placeholder icon, no
+          layout gap at all — the letters/blocks alone fill that space
+          seamlessly, exactly as if `image` had never been part of the
+          data shape for entries that don't use it. (Previously this
+          always rendered a fixed-size frame — real image, or an
+          "لا توجد صورة" placeholder otherwise — specifically to avoid the
+          board jumping vertically between words with and without an
+          image. That trade-off is intentionally reversed now: a clean,
+          adaptive layout takes priority over a perfectly constant board
+          height.) */}
+      {currentImage && !imageFailed && (
+        <motion.div
+          key={currentImage}
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={SPRING_BOUNCE}
+          className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl overflow-hidden shadow-lg border-4 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center shrink-0"
+        >
+          <SmartImage src={currentImage} alt="" className="w-full h-full object-cover" onFailed={() => setImageFailed(true)} />
+        </motion.div>
+      )}
 
       {/* Answer slots */}
       <motion.div

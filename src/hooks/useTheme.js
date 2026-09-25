@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // Manages both independent theme axes:
-//   - colorTheme: 'pink' | 'blue' | 'sapphire' — swaps the CSS variables
+//   - colorTheme: 'pink' | 'blue' | 'green' — swaps the CSS variables
 //     that every bg-candy-*/text-candy-*/from-candy-* class reads (see
 //     index.css)
 //   - darkMode: boolean — toggles Tailwind's `dark:` variants app-wide
@@ -9,15 +9,15 @@ import { useEffect, useState } from 'react'
 // <html> (theme-<name> and dark), so plain CSS/Tailwind handles the
 // actual re-theming — no per-component logic needed.
 //
-// First-visit defaults (no localStorage value yet): Sapphire theme
-// (ياقوتي) + Light mode. Deliberately NOT derived from the browser/OS
+// First-visit defaults (no localStorage value yet): Green theme
+// (أخضر) + Light mode. Deliberately NOT derived from the browser/OS
 // light-dark preference — once the player (or their parent) explicitly
 // changes either setting, that choice is what persists from then on.
 
 const COLOR_THEME_KEY = 'app-color-theme'
 const DARK_MODE_KEY = 'app-dark-mode'
-const VALID_THEMES = ['pink', 'blue', 'sapphire']
-const DEFAULT_THEME = 'sapphire'
+const VALID_THEMES = ['pink', 'blue', 'green']
+const DEFAULT_THEME = 'green'
 
 function readStoredTheme() {
   try {

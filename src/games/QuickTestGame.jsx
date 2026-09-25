@@ -6,11 +6,12 @@ import { fireConfetti } from '../utils/confettiBurst.js'
 import { shuffle } from '../utils/gameLogic.js'
 import { TAP_BOUNCE, HOVER_BOUNCE, WRONG_SHAKE_ANIMATE, WRONG_SHAKE_TRANSITION, CORRECT_COLOR_TRANSITION, CORRECT_DELAY_MS } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick, playCorrect, playWrong } from '../utils/audioManager.js'
+import { playClick, playCorrect, playWrong, playCustomAudio } from '../utils/audioManager.js'
 import { useRestartPulse } from '../hooks/useRestartPulse.js'
 import { useTimerSession } from '../hooks/useTimerSession.js'
 import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
+import SmartImage from '../components/SmartImage.jsx'
 
 const QUESTION_DURATION_MS = 4000
 const PASS_THRESHOLD = 0.7
@@ -65,10 +66,23 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   const [score, setScore] = useState(0)
   const [timeLeft, setTimeLeft] = useState(QUESTION_DURATION_MS)
   const [finished, setFinished] = useState(false)
+  // Gates the answer grid + countdown on EACH question, not just the
+  // first: the question's own prompt audio (introAudio) plays first,
+  // options stay hidden and the timer stays paused until it finishes
+  // (`onEnded` — see playIntroThenReveal() below), exactly like the
+  // very first "جاهز" gate but repeated per question. A question with no
+  // introAudio has nothing to wait for, so this flips true right away.
+  const [optionsRevealed, setOptionsRevealed] = useState(false)
 
   const tickIdRef = useRef(null)
   const startRef = useRef(Date.now())
   const scoreRef = useRef(0) // mirrors `score` for reading inside the end-of-quiz check below
+  // The `cancel()` handle of whichever playCustomAudio() call is currently
+  // "in flight" for the CURRENT question — cancelled on every path that
+  // moves away from that question (next question, restart, unmount) so a
+  // late `onEnded` from a stale clip can never reveal/start-timer for a
+  // question that isn't showing anymore.
+  const introAudioRef = useRef(null)
 
   const current = questions[index]
 
@@ -93,17 +107,41 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     }, 100)
   }
 
-  useEffect(() => {
-    if (started) startQuestionTimer()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started]) // fires once, the moment the player taps "جاهز" — every later question is started explicitly by goNext()
+  // Plays `question.introAudio` (if any), keeping the answer grid hidden
+  // and the countdown paused until it finishes — then reveals the grid
+  // and starts the timer. If there's no introAudio to play (or it's
+  // missing/blocked/the app is muted), playCustomAudio's `onEnded` fires
+  // immediately, so this still reveals+starts right away rather than
+  // hanging. Cancels whatever was previously pending for this question
+  // first, so calling it twice (shouldn't normally happen) can't
+  // double-reveal.
+  function playIntroThenReveal(question) {
+    introAudioRef.current?.cancel()
+    setOptionsRevealed(false)
+    introAudioRef.current = playCustomAudio(question.introAudio, {
+      onEnded: () => {
+        setOptionsRevealed(true)
+        startQuestionTimer()
+      },
+    })
+  }
 
   function handleStart() {
     playClick()
     setStarted(true)
+    // Question 1's own prompt audio plays right as it actually appears,
+    // i.e. the moment the ready screen is dismissed — not on mount, while
+    // the "جاهز" screen was still covering it. Options + timer follow
+    // once it finishes (see playIntroThenReveal).
+    playIntroThenReveal(current)
   }
 
+  // Safety net: cancel any in-flight intro audio if the player leaves the
+  // question/quiz mid-clip (e.g. backing out of the game entirely).
+  useEffect(() => () => introAudioRef.current?.cancel(), [])
+
   function goNext(finalScore) {
+    introAudioRef.current?.cancel()
     if (index + 1 >= questions.length) {
       setFinished(true)
       if (finalScore / questions.length >= PASS_THRESHOLD) fireConfetti()
@@ -115,23 +153,22 @@ export default function QuickTestGame({ data: questions, onComplete }) {
       setSelectedId(null)
       setWasCorrect(null)
       setRevealCorrect(false)
-      startQuestionTimer()
+      // Next question's prompt audio plays first; options+timer are
+      // gated on it finishing, same as the very first question.
+      playIntroThenReveal(questions[next])
     }
   }
 
+  // Strict-test timeout: the clock ran out, so this question is simply
+  // over — advance IMMEDIATELY, with no green/red reveal of which answer
+  // was correct (this is a timed test, not a practice round: showing the
+  // answer after a timeout would let the child learn it "for free").
   function handleTimeout() {
-    playWrong()
-    setRevealCorrect(true)
-    // The correct answer gradually fades to green so the child can still
-    // register it, then the quiz auto-advances — held for the same
-    // CORRECT_DELAY_MS window used everywhere else in the app. Scheduled
-    // through useTimerSession so a Restart pressed during this window
-    // cancels it outright.
-    session.setTimeoutSafe(() => goNext(scoreRef.current), CORRECT_DELAY_MS)
+    goNext(scoreRef.current)
   }
 
   function handleChoose(choice) {
-    if (selectedId || revealCorrect) return
+    if (!optionsRevealed || selectedId || revealCorrect) return
     session.clearIntervalSafe(tickIdRef.current)
     const correct = choice.content === current.answer.content
     setSelectedId(choice._choiceId)
@@ -144,6 +181,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
       // the SFX + advance — visual finishes first.
       session.setTimeoutSafe(() => {
         playCorrect()
+        playCustomAudio(current.successAudio)
         goNext(nextScore)
       }, CORRECT_DELAY_MS)
     } else {
@@ -160,6 +198,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     // result, advance past the freshly-reset first question, or leave
     // two countdowns running at once.
     session.invalidate()
+    introAudioRef.current?.cancel()
     playClick()
     pulse()
     scoreRef.current = 0
@@ -170,7 +209,11 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     setRevealCorrect(false)
     setScore(0)
     setFinished(false)
-    startQuestionTimer()
+    // Restarting skips the ready screen and jumps straight back into
+    // question 1 — that IS the moment it "appears" again, same as
+    // handleStart() above for a first-ever play. Options+timer are gated
+    // on its prompt audio finishing, same as any other question.
+    playIntroThenReveal(questions[0])
   }
 
   const passed = finished ? score / questions.length >= PASS_THRESHOLD : false
@@ -228,17 +271,31 @@ export default function QuickTestGame({ data: questions, onComplete }) {
             {t('question')} {index + 1} {t('of')} {questions.length}
           </p>
 
-          <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-            <motion.div
-              className="h-full bg-teal-500"
-              animate={{ width: `${progressPct}%` }}
-              transition={{ ease: 'linear', duration: 0.1 }}
-            />
-          </div>
+          {optionsRevealed ? (
+            <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <motion.div
+                className="h-full bg-teal-500"
+                animate={{ width: `${progressPct}%` }}
+                transition={{ ease: 'linear', duration: 0.1 }}
+              />
+            </div>
+          ) : (
+            // Prompt audio is still playing: no progress bar yet — the
+            // countdown genuinely hasn't started (see playIntroThenReveal).
+            // A slim pulsing placeholder keeps the layout stable instead of
+            // the content jumping once the real bar appears.
+            <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <motion.div
+                className="h-full w-1/3 bg-teal-200 dark:bg-teal-900 rounded-full"
+                animate={{ x: ['-100%', '300%'] }}
+                transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
+              />
+            </div>
+          )}
 
           <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-md border-4 border-teal-200 dark:border-teal-900 p-6 w-full text-center min-h-[7rem] flex items-center justify-center">
             {current.prompt.type === 'image' ? (
-              <img src={current.prompt.content} alt="" className="max-h-40 mx-auto object-contain" />
+              <SmartImage src={current.prompt.content} alt="" className="max-h-40 mx-auto object-contain" />
             ) : current.prompt.type === 'audio' ? (
               <AudioButton src={current.prompt.content} size="lg" />
             ) : (
@@ -246,7 +303,16 @@ export default function QuickTestGame({ data: questions, onComplete }) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 w-full">
+          {!optionsRevealed && (
+            <p className="text-teal-500 dark:text-teal-300 font-bold text-sm animate-pulse">
+              {t('quickTestListening')}
+            </p>
+          )}
+
+          <div
+            aria-hidden={!optionsRevealed}
+            className={`grid grid-cols-2 gap-3 w-full ${optionsRevealed ? '' : 'invisible pointer-events-none'}`}
+          >
             {choices.map((choice) => {
               const isSelected = selectedId === choice._choiceId
               const isCorrectChoice = choice.content === current.answer.content
@@ -287,7 +353,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
                   }`}
                 >
                   {choice.type === 'image' ? (
-                    <img src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />
+                    <SmartImage src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />
                   ) : choice.type === 'audio' ? (
                     <AudioButton src={choice.content} />
                   ) : (

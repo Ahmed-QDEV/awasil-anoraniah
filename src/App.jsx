@@ -8,7 +8,7 @@ import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { useEdgeSwipeOpen } from './hooks/useEdgeSwipeOpen.js'
 import { useTranslation } from './i18n/I18nContext.jsx'
 import { updateDocumentMeta } from './utils/documentMeta.js'
-import { unlockAudio, playBgm, playClick } from './utils/audioManager.js'
+import { unlockAudio, setBgmSuspended, playClick } from './utils/audioManager.js'
 import { groupLessonsByCategory, getNextAfterLesson } from './utils/lessonOrdering.js'
 import { useAnimatedBackground } from './hooks/useAnimatedBackground.js'
 import { useFontScale } from './hooks/useFontScale.js'
@@ -68,15 +68,13 @@ export default function App() {
     }
   }, [])
 
-  // BGM: light/dark ambience loop on the lesson list (whichever matches
-  // the current color MODE), stopped ENTIRELY the instant a lesson is
-  // opened (no third "lesson" track — silence, to avoid distracting the
-  // child mid-activity) — resumes automatically, in whichever mode is
-  // currently selected, the moment they return to the list. See
-  // audioManager.playBgm(key): key is 'light' | 'dark' | null.
+  // Background music is chosen by the player in the sidebar (default: none
+  // — see BackgroundMusicPicker / data/backgroundSounds.js). Here we only
+  // pause it while a lesson is open (silence, to avoid distracting the
+  // child mid-activity); it resumes by itself on the lists.
   useEffect(() => {
-    playBgm(currentLessonId ? null : theme.darkMode ? 'dark' : 'light')
-  }, [currentLessonId, theme.darkMode])
+    setBgmSuspended(!!currentLessonId)
+  }, [currentLessonId])
 
   // Scroll preservation: the home screen (both its levels — categories,
   // and a single category's lesson grid) is usually much taller than a
@@ -170,6 +168,23 @@ export default function App() {
   // so it can never spin forever).
   useEffect(() => {
     if (currentLessonId) {
+      // Entering a game screen (including "المرحلة التالية"/"الدرس
+      // التالي" advancing straight into another lesson) — always jump to
+      // the very top, never inherit whatever scroll position the
+      // PREVIOUS screen happened to be left at.
+      //
+      // This branch used to do nothing but update the document meta and
+      // return — meaning if the player had scrolled down on the previous
+      // screen (the lesson list, or a tall game board whose Win Modal
+      // appeared further down the page) before navigating, the browser
+      // simply kept that same scrollY. The new game's content always
+      // starts at the top of the page, so the viewport ended up pointed
+      // at empty space below/above the actual content — precisely the
+      // reported "blank screen on transition" bug. It was never the
+      // AnimatePresence transition itself; restoring/preserving scroll
+      // position is only ever correct for the two Lessons List levels
+      // below, never for entering a game.
+      window.scrollTo(0, 0)
       updateDocumentMeta({
         title: t('appName'),
         description: t('appName'),

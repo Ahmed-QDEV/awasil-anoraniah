@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DndContext, DragOverlay, useDraggable, useDroppable, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { motion } from 'framer-motion'
 import { RotateCcw, ImageOff } from 'lucide-react'
@@ -15,11 +15,12 @@ import {
   CORRECT_DELAY_MS,
 } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick, playCorrect, playWrong } from '../utils/audioManager.js'
+import { playClick, playCorrect, playWrong, playCustomAudio } from '../utils/audioManager.js'
 import { useRestartPulse } from '../hooks/useRestartPulse.js'
 import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
 import { useTimerSession } from '../hooks/useTimerSession.js'
+import SmartImage from '../components/SmartImage.jsx'
 
 const SLOT_IDS = ['part1', 'part2', 'result']
 
@@ -36,11 +37,11 @@ function AtomContent({ atom }) {
     return failed ? (
       <ImageOff className="w-5 h-5 sm:w-6 sm:h-6 text-gray-300" />
     ) : (
-      <img
+      <SmartImage
         src={atom.content}
         alt=""
         className="max-h-10 sm:max-h-14 max-w-[3.5rem] sm:max-w-[5rem] object-contain"
-        onError={() => setFailed(true)}
+        onFailed={() => setFailed(true)}
       />
     )
   }
@@ -178,6 +179,18 @@ export default function EquationGame({ data: equations, onComplete, secondaryAct
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
   )
 
+  // Equation 1's own `introAudio` (if any — GUIDE.md), on first mount
+  // only. Every later equation (goNext(), and a restart back to
+  // equation 1 in handleRestart()) plays its own introAudio via an
+  // explicit call right there instead of an [index]-keyed effect — an
+  // effect wouldn't re-fire on a restart landing back on the SAME index
+  // (0), since React skips effects whose dependency didn't actually
+  // change between renders.
+  useEffect(() => {
+    playCustomAudio(equations[0]?.introAudio)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   function tileInSlot(slotId) {
     const tileId = Object.keys(placement).find((id) => placement[id] === slotId)
     return tiles.find((t) => t.id === tileId) || null
@@ -200,6 +213,7 @@ export default function EquationGame({ data: equations, onComplete, secondaryAct
       setSolved(false)
       setWrongFlash(false)
       setCelebrating(false)
+      playCustomAudio(equations[next].introAudio)
     }
   }
 
@@ -220,6 +234,7 @@ export default function EquationGame({ data: equations, onComplete, secondaryAct
       setCelebrating(true)
       session.setTimeoutSafe(() => {
         playCorrect()
+        playCustomAudio(equations[index]?.successAudio)
         miniConfettiBurst()
         goNext()
       }, CORRECT_DELAY_MS)
@@ -299,6 +314,7 @@ export default function EquationGame({ data: equations, onComplete, secondaryAct
     setFinished(false)
     setModalDismissed(false)
     setActiveId(null)
+    playCustomAudio(equations[0]?.introAudio)
   }
 
   const interactionsDisabled = solved || wrongFlash || celebrating

@@ -22,14 +22,29 @@ function normalizeAtom(atom) {
   return { type: atom.type || 'text', content: atom.content }
 }
 
-// --- 1. MemoryMatch — data: [{ card1: atom, card2: atom }] -------------
+// `introAudio` / `successAudio` — optional per-item audio cues (see
+// GUIDE.md): a plain file path string, played automatically (not tied to
+// any AudioButton/click) as an item/question appears on screen, and right
+// after the player solves it, respectively. Trimmed to a usable path or
+// null — never an empty string, so call sites can do a simple truthiness
+// check (`if (item.introAudio) ...`) without also checking for `''`.
+function normalizeAudioTrigger(value) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+// --- 1. MemoryMatch — data: [{ card1: atom, card2: atom, successAudio? }] -
+// `introAudio` is NOT supported here: every pair is visible on the board
+// at once from the very start (there's no single moment "this ONE pair
+// just appeared for solving" the way there is in the sequential games
+// below), so there's no sensible single moment to play it. `successAudio`
+// still applies per pair — played the instant THAT pair is matched.
 function normalizeMemoryMatchData(pairs = []) {
   return pairs
     .map((p, i) => {
       const card1 = normalizeAtom(p?.card1)
       const card2 = normalizeAtom(p?.card2)
       if (!card1 || !card2) return null
-      return { id: p.id || `pair-${i}`, card1, card2 }
+      return { id: p.id || `pair-${i}`, card1, card2, successAudio: normalizeAudioTrigger(p?.successAudio) }
     })
     .filter(Boolean)
 }
@@ -44,9 +59,15 @@ function normalizeOrderingData(items = []) {
     .filter(Boolean)
 }
 
-// --- 3. Puzzle — data: { imageUrl } -------------------------------------
+// --- 3. Puzzle — data: { imageUrl, introAudio?, successAudio? } --------
+// A Puzzle lesson has exactly one "item" (the puzzle itself) — introAudio
+// plays once on mount, successAudio once when it's solved.
 function normalizePuzzleData(data = {}) {
-  return { imageUrl: (data.imageUrl || '').trim() }
+  return {
+    imageUrl: (data.imageUrl || '').trim(),
+    introAudio: normalizeAudioTrigger(data.introAudio),
+    successAudio: normalizeAudioTrigger(data.successAudio),
+  }
 }
 
 // --- 4. Anagram — data: [{ blocks: string[], image? }, ...] ------------
@@ -82,17 +103,19 @@ function normalizeAnagramData(entries = []) {
       if (typeof entry === 'string') {
         const word = entry.trim()
         if (!word) return null
-        return { blocks: autoSplitIntoBlocks(word), word, image: null }
+        return { blocks: autoSplitIntoBlocks(word), word, image: null, introAudio: null, successAudio: null }
       }
       if (entry && typeof entry === 'object') {
+        const introAudio = normalizeAudioTrigger(entry.introAudio)
+        const successAudio = normalizeAudioTrigger(entry.successAudio)
         if (Array.isArray(entry.blocks)) {
           const blocks = entry.blocks.map((b) => String(b).trim()).filter(Boolean)
           if (!blocks.length) return null
-          return { blocks, word: blocks.join(''), image: entry.image ? entry.image.trim() : null }
+          return { blocks, word: blocks.join(''), image: entry.image ? entry.image.trim() : null, introAudio, successAudio }
         }
         if (typeof entry.word === 'string' && entry.word.trim()) {
           const word = entry.word.trim()
-          return { blocks: autoSplitIntoBlocks(word), word, image: entry.image ? entry.image.trim() : null }
+          return { blocks: autoSplitIntoBlocks(word), word, image: entry.image ? entry.image.trim() : null, introAudio, successAudio }
         }
       }
       return null
@@ -137,7 +160,14 @@ function normalizeFindMatchData(questions = []) {
       const answer = normalizeAtom(q?.answer)
       if (!prompt || !answer) return null
       const wrongOptions = normalizeWrongOptions(q?.wrongOptions)
-      return { id: q.id || `q-${i}`, prompt, answer, wrongOptions }
+      return {
+        id: q.id || `q-${i}`,
+        prompt,
+        answer,
+        wrongOptions,
+        introAudio: normalizeAudioTrigger(q?.introAudio),
+        successAudio: normalizeAudioTrigger(q?.successAudio),
+      }
     })
     .filter(Boolean)
 }
@@ -165,7 +195,14 @@ function normalizeEquationData(equations = []) {
       const part2 = normalizeEquationPart(eq?.part2)
       const result = normalizeEquationPart(eq?.result)
       if (!part1 || !part2 || !result) return null
-      return { id: eq?.id || `eq-${i}`, part1, part2, result }
+      return {
+        id: eq?.id || `eq-${i}`,
+        part1,
+        part2,
+        result,
+        introAudio: normalizeAudioTrigger(eq?.introAudio),
+        successAudio: normalizeAudioTrigger(eq?.successAudio),
+      }
     })
     .filter(Boolean)
 }

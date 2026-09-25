@@ -4,6 +4,8 @@ import { Check, ImageOff, Volume2 } from 'lucide-react'
 import { TAP_BOUNCE, HOVER_BOUNCE, WRONG_SHAKE_ANIMATE, WRONG_SHAKE_TRANSITION, CORRECT_COLOR_TRANSITION } from '../utils/motionPresets.js'
 import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
+import SmartImage from './SmartImage.jsx'
+import { resolveAudioSrc } from '../utils/media.js'
 
 export const CARD_SIZE_CLASSES = {
   small: 'h-20 sm:h-24',
@@ -23,7 +25,23 @@ export const CARD_SIZE_CLASSES = {
 export default function GameCard({ card, isFlipped, isMatched, celebrating, isWrong, onClick, size = 'medium', number }) {
   const audioRef = useRef(null)
   const [imageFailed, setImageFailed] = useState(false)
+  // Audio cards: starts with the path as written, then switches to the file
+  // the server REALLY has (other extension, e.g. .opus instead of .mp3) —
+  // see utils/media.js.
+  const [audioSrc, setAudioSrc] = useState(card.content)
   const isDark = useIsDarkMode()
+
+  useEffect(() => {
+    if (card.type !== 'audio') return undefined
+    let cancelled = false
+    setAudioSrc(card.content)
+    resolveAudioSrc(card.content).then((url) => {
+      if (!cancelled && url) setAudioSrc(url)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [card.content, card.type])
 
   // Reset the failed state whenever the card itself changes (e.g. after
   // restart reshuffles into a different card at this grid position).
@@ -107,11 +125,11 @@ export default function GameCard({ card, isFlipped, isMatched, celebrating, isWr
               (imageFailed ? (
                 <ImageOff className="w-1/3 h-1/3 text-gray-300" />
               ) : (
-                <img
+                <SmartImage
                   src={card.content}
                   alt=""
                   className="max-w-full max-h-full object-contain rounded-lg"
-                  onError={() => setImageFailed(true)}
+                  onFailed={() => setImageFailed(true)}
                 />
               ))}
 
@@ -131,7 +149,7 @@ export default function GameCard({ card, isFlipped, isMatched, celebrating, isWr
                 >
                   <Volume2 className="w-full h-full" />
                 </button>
-                <audio ref={audioRef} src={card.content} preload="none" />
+                <audio ref={audioRef} src={audioSrc} preload="auto" />
               </>
             )}
           </motion.div>
