@@ -4,7 +4,7 @@ import { PartyPopper, RotateCcw } from 'lucide-react'
 import AudioButton from '../components/AudioButton.jsx'
 import { fireConfetti } from '../utils/confettiBurst.js'
 import { shuffle } from '../utils/gameLogic.js'
-import { TAP_BOUNCE, HOVER_BOUNCE, WRONG_SHAKE_ANIMATE, WRONG_SHAKE_TRANSITION, CORRECT_COLOR_TRANSITION, CORRECT_DELAY_MS } from '../utils/motionPresets.js'
+import { TAP_BOUNCE, HOVER_BOUNCE } from '../utils/motionPresets.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 import { playClick, playCorrect, playWrong, playCustomAudio } from '../utils/audioManager.js'
 import { useRestartPulse } from '../hooks/useRestartPulse.js'
@@ -13,8 +13,13 @@ import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
 import SmartImage from '../components/SmartImage.jsx'
 
-const QUESTION_DURATION_MS = 4000
+const QUESTION_DURATION_MS = 7000 // strict 7s once the options are showing
 const PASS_THRESHOLD = 0.7
+// How long the clicked option stays green before advancing on a CORRECT
+// answer — short and celebratory, not the longer ~1.7s used elsewhere in
+// the app, since a quick-fire test shouldn't stall on every right answer.
+const CORRECT_HOLD_MS = 500
+const PROMPT_SPRING = { type: 'spring', stiffness: 300, damping: 30 }
 
 // Builds the choice grid for question `index`: the correct answer plus up
 // to 3 distractors — same manual-first-then-auto-fallback logic as
@@ -43,57 +48,66 @@ function buildChoices(questions, index) {
 // data: array of { id, prompt: atom, answer: atom, wrongOptions? } — same
 // shape as FindMatch (see src/data/lessons.js), including the optional
 // hand-authored `wrongOptions` distractors used by buildChoices() above.
-// Every question gets a strict 4s timer: answer right or wrong, or let it
-// time out — either way the game advances automatically. Ends with a
-// simple X/Y score and a pass ribbon.
+//
+// FLOW (per question):
+//   1. The game opens straight on question 1 — no "جاهز" gate anymore.
+//   2. The prompt (almost always an audio question: tap-to-listen) fills
+//      the whole available area; the answer grid is completely hidden
+//      and the countdown hasn't started.
+//   3. The moment that audio genuinely starts playing — AudioButton's
+//      `onPlaying`, fired by a manual tap OR by its own autoplay attempt
+//      (see the `autoPlay` prop below) — the prompt smoothly shrinks to
+//      a compact bar at the top and the answer grid appears instantly,
+//      starting a strict 7s countdown at that exact moment.
+//   4. The SAME audio button stays tappable afterwards purely to replay
+//      the clip; replaying never re-triggers the shrink or restarts the
+//      timer (see revealAndStartTimer()'s guard).
+//   5. Correct → the tapped option flashes green for CORRECT_HOLD_MS,
+//      then auto-advance. Wrong OR timeout → advance INSTANTLY, with NO
+//      red highlight and NO reveal of the correct answer (strict test).
+//   6. Advancing to the next question resets to step 2 and attempts to
+//      autoplay its clip immediately — which the browser will normally
+//      allow by then, since the player already interacted with question
+//      1's button (a real gesture unlocks autoplay for the rest of the
+//      page, not just that one call). If the very first question's OWN
+//      autoplay attempt is blocked (nothing has unlocked audio yet at
+//      that point), it simply stays full-screen, waiting for a tap.
+//   A non-audio prompt (image/text) has no button to tap at all, so it
+//   skips straight to "revealed" the instant it appears.
 export default function QuickTestGame({ data: questions, onComplete }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
   const isDark = useIsDarkMode()
-  // Gates the very first question: the countdown (and the question
-  // itself) must NOT start the instant this component mounts — the child
-  // needs a moment to look at the screen and tap "جاهز" first. Restarting
-  // via "العب مرة أخرى" after finishing skips straight back into question
-  // 1, though — the player already just demonstrated they're ready by
-  // tapping that button, so a second ready screen would be redundant.
-  const [started, setStarted] = useState(false)
+
   const [index, setIndex] = useState(0)
   const [choices, setChoices] = useState(() => buildChoices(questions, 0))
   const [selectedId, setSelectedId] = useState(null)
-  const [wasCorrect, setWasCorrect] = useState(null)
-  const [revealCorrect, setRevealCorrect] = useState(false)
   const [score, setScore] = useState(0)
   const [timeLeft, setTimeLeft] = useState(QUESTION_DURATION_MS)
   const [finished, setFinished] = useState(false)
-  // Gates the answer grid + countdown on EACH question, not just the
-  // first: the question's own prompt audio (introAudio) plays first,
-  // options stay hidden and the timer stays paused until it finishes
-  // (`onEnded` — see playIntroThenReveal() below), exactly like the
-  // very first "جاهز" gate but repeated per question. A question with no
-  // introAudio has nothing to wait for, so this flips true right away.
-  const [optionsRevealed, setOptionsRevealed] = useState(false)
+  // false = the big, full-space "tap to listen" prompt, grid hidden, timer
+  // paused. true = shrunk prompt, grid showing, timer running. Flips to
+  // true exactly once per question (see revealAndStartTimer).
+  const [revealed, setRevealed] = useState(false)
 
   const tickIdRef = useRef(null)
   const startRef = useRef(Date.now())
   const scoreRef = useRef(0) // mirrors `score` for reading inside the end-of-quiz check below
-  // The `cancel()` handle of whichever playCustomAudio() call is currently
-  // "in flight" for the CURRENT question — cancelled on every path that
-  // moves away from that question (next question, restart, unmount) so a
-  // late `onEnded` from a stale clip can never reveal/start-timer for a
-  // question that isn't showing anymore.
-  const introAudioRef = useRef(null)
+  // Reset to false at the start of every question (beginQuestion) and
+  // flipped true the first time it's actually answered/times out — a
+  // second near-simultaneous click, or a click racing the timeout tick,
+  // can then never both act on the same question.
+  const questionLockRef = useRef(false)
 
   const current = questions[index]
 
-  // Starts (or restarts) the per-question 4s countdown. Called explicitly
-  // at every point a "new question begins" — initial mount, advancing via
-  // goNext(), and handleRestart() — rather than via a [index]-keyed
-  // useEffect. That matters specifically for restarting FROM question 1:
-  // handleRestart() also does setIndex(0), and if `index` was already 0,
-  // an index-keyed effect simply wouldn't re-run (React bails out on an
-  // unchanged dependency), leaving NO active countdown at all after such
-  // a restart. Calling this explicitly avoids that gap entirely.
+  // Starts (or restarts) the per-question 7s countdown. Called explicitly
+  // from beginQuestion() rather than via a [index]-keyed useEffect — that
+  // matters specifically for restarting FROM question 1: handleRestart()
+  // also does setIndex(0), and if `index` was already 0, an index-keyed
+  // effect simply wouldn't re-run (React bails out on an unchanged
+  // dependency), leaving NO active countdown at all after such a restart.
   function startQuestionTimer() {
     startRef.current = Date.now()
     setTimeLeft(QUESTION_DURATION_MS)
@@ -107,41 +121,45 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     }, 100)
   }
 
-  // Plays `question.introAudio` (if any), keeping the answer grid hidden
-  // and the countdown paused until it finishes — then reveals the grid
-  // and starts the timer. If there's no introAudio to play (or it's
-  // missing/blocked/the app is muted), playCustomAudio's `onEnded` fires
-  // immediately, so this still reveals+starts right away rather than
-  // hanging. Cancels whatever was previously pending for this question
-  // first, so calling it twice (shouldn't normally happen) can't
-  // double-reveal.
-  function playIntroThenReveal(question) {
-    introAudioRef.current?.cancel()
-    setOptionsRevealed(false)
-    introAudioRef.current = playCustomAudio(question.introAudio, {
-      onEnded: () => {
-        setOptionsRevealed(true)
-        startQuestionTimer()
-      },
-    })
+  // The single place that flips from "big prompt, hidden grid, no timer"
+  // to "shrunk prompt, visible grid, running timer". Idempotent per
+  // question via the `revealed` check: AudioButton's `onPlaying` also
+  // fires on every REPLAY tap after the first, and a replay must only
+  // restart the clip, never the countdown.
+  function revealAndStartTimer() {
+    if (revealed) return
+    setRevealed(true)
+    startQuestionTimer()
   }
 
-  function handleStart() {
-    playClick()
-    setStarted(true)
-    // Question 1's own prompt audio plays right as it actually appears,
-    // i.e. the moment the ready screen is dismissed — not on mount, while
-    // the "جاهز" screen was still covering it. Options + timer follow
-    // once it finishes (see playIntroThenReveal).
-    playIntroThenReveal(current)
+  // Resets all per-question state and decides how this question begins:
+  // a non-audio prompt has no button to wait on, so it reveals+starts
+  // immediately; an audio prompt waits for revealAndStartTimer() to be
+  // triggered by AudioButton (a real tap, or its own autoplay attempt).
+  // Called explicitly on mount, from goNext(), and from handleRestart() —
+  // never from an [index]-keyed effect, for the same "restart onto the
+  // same index" reason startQuestionTimer's comment explains above.
+  function beginQuestion(question) {
+    questionLockRef.current = false
+    setSelectedId(null)
+    setRevealed(false)
+    if (question.prompt.type !== 'audio') {
+      revealAndStartTimer()
+    }
   }
 
-  // Safety net: cancel any in-flight intro audio if the player leaves the
-  // question/quiz mid-clip (e.g. backing out of the game entirely).
-  useEffect(() => () => introAudioRef.current?.cancel(), [])
+  // Runs exactly once, on mount — the game must open straight on
+  // question 1 with no separate "ready" screen/click first. A plain
+  // mount effect (not a render-phase call) because beginQuestion() has
+  // real side effects (it can start the countdown interval for a
+  // non-audio first question), which must never run during render
+  // itself.
+  useEffect(() => {
+    beginQuestion(questions[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function goNext(finalScore) {
-    introAudioRef.current?.cancel()
     if (index + 1 >= questions.length) {
       setFinished(true)
       if (finalScore / questions.length >= PASS_THRESHOLD) fireConfetti()
@@ -150,70 +168,68 @@ export default function QuickTestGame({ data: questions, onComplete }) {
       const next = index + 1
       setIndex(next)
       setChoices(buildChoices(questions, next))
-      setSelectedId(null)
-      setWasCorrect(null)
-      setRevealCorrect(false)
-      // Next question's prompt audio plays first; options+timer are
-      // gated on it finishing, same as the very first question.
-      playIntroThenReveal(questions[next])
+      beginQuestion(questions[next])
     }
   }
+
+  // This game has its own inline results screen instead of the shared
+  // <WinModal> (see WinModal.jsx, which does the equivalent scroll reset
+  // for every OTHER game) — same fix, same reason: force the viewport
+  // back to the very top the instant it appears, so it can never render
+  // partway down a page that was scrolled while the quiz was in progress.
+  useEffect(() => {
+    if (finished) window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [finished])
 
   // Strict-test timeout: the clock ran out, so this question is simply
   // over — advance IMMEDIATELY, with no green/red reveal of which answer
   // was correct (this is a timed test, not a practice round: showing the
   // answer after a timeout would let the child learn it "for free").
   function handleTimeout() {
+    if (questionLockRef.current) return
+    questionLockRef.current = true
     goNext(scoreRef.current)
   }
 
   function handleChoose(choice) {
-    if (!optionsRevealed || selectedId || revealCorrect) return
+    if (!revealed || questionLockRef.current) return
+    questionLockRef.current = true
     session.clearIntervalSafe(tickIdRef.current)
     const correct = choice.content === current.answer.content
-    setSelectedId(choice._choiceId)
-    const nextScore = correct ? scoreRef.current + 1 : scoreRef.current
-    scoreRef.current = nextScore
-    setScore(nextScore)
-    setWasCorrect(correct)
     if (correct) {
-      // Correct: hold the gradual green fade for CORRECT_DELAY_MS before
-      // the SFX + advance — visual finishes first.
+      // Correct: a brief green flash on the tapped option, THEN advance.
+      setSelectedId(choice._choiceId)
+      const nextScore = scoreRef.current + 1
+      scoreRef.current = nextScore
+      setScore(nextScore)
       session.setTimeoutSafe(() => {
         playCorrect()
         playCustomAudio(current.successAudio)
         goNext(nextScore)
-      }, CORRECT_DELAY_MS)
+      }, CORRECT_HOLD_MS)
     } else {
+      // Wrong: advance INSTANTLY — no highlight, no reveal of the right
+      // answer (strict test environment). scoreRef is unchanged.
       playWrong()
-      setRevealCorrect(true)
-      session.setTimeoutSafe(() => goNext(nextScore), CORRECT_DELAY_MS)
+      goNext(scoreRef.current)
     }
   }
 
   function handleRestart() {
     // Cancel the active countdown interval AND any pending
-    // correct/wrong-transition timeout from the PREVIOUS attempt FIRST —
+    // correct-transition timeout from the PREVIOUS attempt FIRST —
     // otherwise either could fire after this reset and show a stale
     // result, advance past the freshly-reset first question, or leave
     // two countdowns running at once.
     session.invalidate()
-    introAudioRef.current?.cancel()
     playClick()
     pulse()
     scoreRef.current = 0
     setIndex(0)
     setChoices(buildChoices(questions, 0))
-    setSelectedId(null)
-    setWasCorrect(null)
-    setRevealCorrect(false)
     setScore(0)
     setFinished(false)
-    // Restarting skips the ready screen and jumps straight back into
-    // question 1 — that IS the moment it "appears" again, same as
-    // handleStart() above for a first-ever play. Options+timer are gated
-    // on its prompt audio finishing, same as any other question.
-    playIntroThenReveal(questions[0])
+    beginQuestion(questions[0])
   }
 
   const passed = finished ? score / questions.length >= PASS_THRESHOLD : false
@@ -228,23 +244,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   // hasn't mounted yet and silently do nothing.
   return (
     <motion.div animate={controls}>
-      {!started ? (
-        <div className="max-w-md mx-auto p-6 flex flex-col items-center gap-5 text-center">
-          <PartyPopper className="w-14 h-14 text-teal-400" />
-          <p className="text-lg font-extrabold text-gray-800 dark:text-gray-100">{t('quickTestReadyPrompt')}</p>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">
-            {t('question')} 1 {t('of')} {questions.length}
-          </p>
-          <motion.button
-            whileTap={TAP_BOUNCE}
-            whileHover={HOVER_BOUNCE}
-            onClick={handleStart}
-            className="px-10 py-4 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-extrabold text-xl"
-          >
-            {t('ready')}
-          </motion.button>
-        </div>
-      ) : finished ? (
+      {finished ? (
         <div className="max-w-md mx-auto p-6 flex flex-col items-center gap-4 text-center">
           {passed && (
             <span className="px-4 py-1.5 rounded-full bg-green-500 text-white font-extrabold text-sm">
@@ -266,12 +266,16 @@ export default function QuickTestGame({ data: questions, onComplete }) {
           </motion.button>
         </div>
       ) : (
-        <div className="max-w-2xl mx-auto p-4 sm:p-6 flex flex-col items-center gap-5">
+        <div className="max-w-2xl mx-auto p-4 sm:p-6 flex flex-col items-center gap-4">
           <p className="text-gray-400 dark:text-gray-500 font-bold">
             {t('question')} {index + 1} {t('of')} {questions.length}
           </p>
 
-          {optionsRevealed ? (
+          {/* The countdown only exists once the grid is showing — before
+              that, the timer genuinely hasn't started, so no bar/
+              placeholder is shown at all: the prompt below gets the full
+              available space instead (req. #2). */}
+          {revealed && (
             <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
               <motion.div
                 className="h-full bg-teal-500"
@@ -279,90 +283,101 @@ export default function QuickTestGame({ data: questions, onComplete }) {
                 transition={{ ease: 'linear', duration: 0.1 }}
               />
             </div>
-          ) : (
-            // Prompt audio is still playing: no progress bar yet — the
-            // countdown genuinely hasn't started (see playIntroThenReveal).
-            // A slim pulsing placeholder keeps the layout stable instead of
-            // the content jumping once the real bar appears.
-            <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-              <motion.div
-                className="h-full w-1/3 bg-teal-200 dark:bg-teal-900 rounded-full"
-                animate={{ x: ['-100%', '300%'] }}
-                transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
-              />
-            </div>
           )}
 
-          <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-md border-4 border-teal-200 dark:border-teal-900 p-6 w-full text-center min-h-[7rem] flex items-center justify-center">
+          {/* The expanding/shrinking prompt area. `layout` lets
+              framer-motion smoothly animate the height/position change
+              between the two className states below, rather than an
+              abrupt jump. */}
+          <motion.div
+            layout
+            transition={PROMPT_SPRING}
+            className={`bg-white dark:bg-gray-800 rounded-3xl shadow-md border-4 border-teal-200 dark:border-teal-900 w-full flex flex-col items-center justify-center gap-4 text-center ${
+              revealed ? 'min-h-[7rem] p-6' : 'min-h-[65vh] p-8'
+            }`}
+          >
             {current.prompt.type === 'image' ? (
               <SmartImage src={current.prompt.content} alt="" className="max-h-40 mx-auto object-contain" />
             ) : current.prompt.type === 'audio' ? (
-              <AudioButton src={current.prompt.content} size="lg" />
+              <>
+                {/* key={index}: a fresh AudioButton instance per question,
+                    so its internal state (resolved src, play status, the
+                    "have I auto-played yet" guard) always starts clean —
+                    no manual reset/cancel bookkeeping needed here. */}
+                <AudioButton
+                  key={index}
+                  src={current.prompt.content}
+                  size="lg"
+                  // Only questions AFTER the first attempt to auto-play.
+                  // The very first question always waits for a manual tap
+                  // — there's no prior user gesture yet to make the
+                  // browser's autoplay policy allow it anyway, so trying
+                  // would just silently fail; being explicit about it
+                  // here also means the player's first-ever interaction
+                  // with this game is always a deliberate tap, never a
+                  // surprise sound.
+                  autoPlay={index > 0}
+                  autoPlayToken={index}
+                  onPlaying={revealAndStartTimer}
+                />
+                {!revealed && (
+                  <p className="text-teal-500 dark:text-teal-300 font-bold text-sm animate-pulse">
+                    {t('quickTestListening')}
+                  </p>
+                )}
+              </>
             ) : (
               <span className="text-4xl sm:text-5xl font-extrabold text-gray-800 dark:text-gray-100">{current.prompt.content}</span>
             )}
-          </div>
+          </motion.div>
 
-          {!optionsRevealed && (
-            <p className="text-teal-500 dark:text-teal-300 font-bold text-sm animate-pulse">
-              {t('quickTestListening')}
-            </p>
+          {/* Completely absent from the DOM until revealed — an instant
+              appearance with no fade, per req. #2/#3. */}
+          {revealed && (
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {choices.map((choice) => {
+                const isSelected = selectedId === choice._choiceId
+                const isCorrectChoice = choice.content === current.answer.content
+                const showAsCorrect = isSelected && isCorrectChoice
+                return (
+                  <motion.div
+                    key={choice._choiceId}
+                    role="button"
+                    tabIndex={0}
+                    whileTap={!selectedId ? TAP_BOUNCE : undefined}
+                    whileHover={!selectedId ? HOVER_BOUNCE : undefined}
+                    animate={{
+                      // Dark-mode-aware — a hardcoded plain white here would
+                      // silently override the `dark:bg-gray-800` class below
+                      // (an inline `animate` style always wins over a
+                      // Tailwind class on the same element), leaving light
+                      // text on a white card in dark mode.
+                      backgroundColor: showAsCorrect ? cardBg('correct', isDark) : cardBg('idle', isDark),
+                    }}
+                    transition={{ duration: CORRECT_HOLD_MS / 1000, ease: 'easeInOut' }}
+                    onClick={() => handleChoose(choice)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleChoose(choice)
+                      }
+                    }}
+                    className={`relative p-4 rounded-2xl shadow font-bold text-2xl sm:text-4xl text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center cursor-pointer border-2 dark:bg-gray-800 ${
+                      isSelected ? 'z-20' : 'z-0'
+                    } ${showAsCorrect ? 'border-green-300 dark:border-green-700' : 'border-gray-100 dark:border-gray-600'}`}
+                  >
+                    {choice.type === 'image' ? (
+                      <SmartImage src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />
+                    ) : choice.type === 'audio' ? (
+                      <AudioButton src={choice.content} />
+                    ) : (
+                      choice.content
+                    )}
+                  </motion.div>
+                )
+              })}
+            </div>
           )}
-
-          <div
-            aria-hidden={!optionsRevealed}
-            className={`grid grid-cols-2 gap-3 w-full ${optionsRevealed ? '' : 'invisible pointer-events-none'}`}
-          >
-            {choices.map((choice) => {
-              const isSelected = selectedId === choice._choiceId
-              const isCorrectChoice = choice.content === current.answer.content
-              const showAsCorrect = (revealCorrect || isSelected) && isCorrectChoice
-              const showAsWrong = isSelected && !isCorrectChoice
-              return (
-                <motion.div
-                  key={choice._choiceId}
-                  role="button"
-                  tabIndex={0}
-                  whileTap={!selectedId && !revealCorrect ? TAP_BOUNCE : undefined}
-                  whileHover={!selectedId && !revealCorrect ? HOVER_BOUNCE : undefined}
-                  animate={{
-                    x: showAsWrong ? WRONG_SHAKE_ANIMATE.x : 0,
-                    // Dark-mode-aware — a hardcoded plain white here would
-                    // silently override the `dark:bg-gray-800` class below
-                    // (an inline `animate` style always wins over a
-                    // Tailwind class on the same element), leaving light
-                    // text on a white card in dark mode.
-                    backgroundColor: showAsWrong ? cardBg('wrong', isDark) : showAsCorrect ? cardBg('correct', isDark) : cardBg('idle', isDark),
-                  }}
-                  transition={showAsWrong ? WRONG_SHAKE_TRANSITION : CORRECT_COLOR_TRANSITION}
-                  onClick={() => handleChoose(choice)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      handleChoose(choice)
-                    }
-                  }}
-                  className={`relative p-4 rounded-2xl shadow font-bold text-2xl sm:text-4xl text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center cursor-pointer border-2 dark:bg-gray-800 ${
-                    isSelected ? 'z-20' : 'z-0'
-                  } ${
-                    showAsWrong
-                      ? 'border-red-300 dark:border-red-700'
-                      : showAsCorrect
-                        ? 'border-green-300 dark:border-green-700'
-                        : 'border-gray-100 dark:border-gray-600'
-                  }`}
-                >
-                  {choice.type === 'image' ? (
-                    <SmartImage src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />
-                  ) : choice.type === 'audio' ? (
-                    <AudioButton src={choice.content} />
-                  ) : (
-                    choice.content
-                  )}
-                </motion.div>
-              )
-            })}
-          </div>
         </div>
       )}
     </motion.div>

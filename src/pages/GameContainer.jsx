@@ -56,6 +56,27 @@ export default function GameContainer({ lesson, onHome, onLessonComplete, nextLa
   const GameComponent = GAME_COMPONENTS[lesson.gameType]
   const { t } = useTranslation()
 
+  // THE SCROLL GLITCH, root cause: App.jsx's outer <AnimatePresence> does
+  // NOT use mode="wait" (see the comment above it in App.jsx for why —
+  // that mode caused a worse, separate frozen-screen bug), so for the
+  // ~250ms exit transition BOTH this outgoing game screen AND the
+  // incoming LessonList are mounted in the DOM at the same time, neither
+  // one `position: absolute`. The document is briefly as tall as the two
+  // stacked together, so any scroll-position math running during that
+  // window (either here or in the LessonList's own restore effect) is
+  // working off an inflated, temporary scrollHeight. The instant this
+  // component is ACTUALLY removed (i.e. exactly when the exit animation
+  // finishes and the height snaps back down to just the new screen's
+  // real height), force the viewport to the true top — this is what
+  // stops the previously-computed scrollY from pointing at empty space
+  // where this game's now-gone content used to be, leaving the header
+  // stranded mid-viewport.
+  useEffect(() => {
+    return () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    }
+  }, [])
+
   // The Win Modal's "what's next" button — omitted entirely (no button
   // rendered by WinModal) once there's truly nothing left to advance to
   // (see getNextAfterLesson() in lessonOrdering.js, resolved in App.jsx).

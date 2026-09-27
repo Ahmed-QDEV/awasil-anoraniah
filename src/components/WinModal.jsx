@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { PartyPopper, ArrowLeft } from 'lucide-react'
 import { TAP_BOUNCE, HOVER_BOUNCE, SPRING_BOUNCE } from '../utils/motionPresets.js'
@@ -30,6 +31,19 @@ export default function WinModal({
   const { t } = useTranslation()
   const resolvedTitle = title ?? t('winTitle')
   const resolvedRestartLabel = restartLabel ?? t('playAgain')
+
+  // A finished game board can be scrolled to almost anywhere (a tall
+  // Ordering list, a Puzzle grid, the last card of a long Memory board) —
+  // this modal itself is `fixed inset-0`, so it always covers the full
+  // viewport regardless of scroll position, but the game board sitting
+  // BEHIND it does not reset on its own, and once the modal is dismissed
+  // (or the player exits from here) the page can appear to open scrolled
+  // partway down, with the header pushed out of view. Reset immediately
+  // and unconditionally the moment this modal actually appears.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [])
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"

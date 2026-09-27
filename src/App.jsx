@@ -20,6 +20,11 @@ import InstallSuggestion from './components/InstallSuggestion.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
 
 const INSTALL_SUGGESTION_KEY = 'installSuggestionShown'
+// Kept in lockstep with the root <motion.div>'s own exit transition
+// duration near the bottom of this file (currently 0.25s) plus a small
+// safety margin — see the scroll-restoration effect's own comment for
+// exactly why this delay has to exist and why it must be >= that value.
+const RESTORE_DELAY_MS = 300
 
 // Short share links: the URL carries the lesson's `id` (e.g. "l3-huroof-
 // muqattaa"), not its (often long, Arabic, percent-encoded) display name.
@@ -206,6 +211,7 @@ export default function App() {
       : savedScrollRef.current
 
     let frame = null
+    let timeoutId = null
     let attempts = 0
     const MAX_ATTEMPTS = 30 // ~0.5s at 60fps — comfortably covers layout settling
 
@@ -218,7 +224,24 @@ export default function App() {
         frame = requestAnimationFrame(tryRestore)
       }
     }
-    frame = requestAnimationFrame(tryRestore)
+
+    // THE SCROLL GLITCH, part 2: the outer <AnimatePresence> below (no
+    // mode="wait" — see its own comment for why) keeps the OUTGOING
+    // screen mounted, fully in normal document flow, for the whole
+    // RESTORE_DELAY_MS exit transition, stacked right above/below this
+    // incoming one. Starting the restore attempt immediately would
+    // measure `document.documentElement.scrollHeight` while BOTH screens
+    // still exist at once — an inflated, temporary number an early
+    // attempt could satisfy "closeEnough" against, only for that target
+    // to be wrong the instant the outgoing screen's height disappears a
+    // moment later (nothing here re-corrects it once the loop above has
+    // already stopped). Waiting out the transition first — matching
+    // GameContainer.jsx's own unmount-triggered reset for the reverse
+    // direction — guarantees the very first measurement already reflects
+    // the DOM's real, settled height.
+    timeoutId = setTimeout(() => {
+      frame = requestAnimationFrame(tryRestore)
+    }, RESTORE_DELAY_MS)
 
     updateDocumentMeta({
       title: t('appName'),
@@ -227,6 +250,7 @@ export default function App() {
     })
 
     return () => {
+      if (timeoutId) clearTimeout(timeoutId)
       if (frame) cancelAnimationFrame(frame)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

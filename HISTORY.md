@@ -17,12 +17,23 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 0.5.0 | 2026-09-27 | Scroll bug fix and a redesigned quick-test flow |
 | 0.4.0 | 2026-09-25 | Nature sounds, section cards, green theme, new quick test and smoother puzzle |
 | 0.3.0 | 2026-09-18 | New spelling lessons, section colours and lesson ordering (74 lessons) |
 | 0.2.0 | 2026-09-13 | Lesson restructuring and game improvements (69 lessons) |
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 0.5.0 — Scroll bug fix and a redesigned quick-test flow
+
+**Date:** 2026-09-27  
+**Source:** `anoraniah-updated-14.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- Root-cause fix for the scrolling bug after leaving a game (caused by `AnimatePresence` in `App.jsx`), with proper cleanup in `GameContainer`, `WinModal` and the quick test.
+- Quick test: the "Ready" screen was removed, the question area expands and collapses, the 7-second timer starts with the actual audio, a three-state sound button, automatic playback for every question, and a green glow for the correct answer.
+- The first question's audio no longer plays automatically.
 
 ## Version 0.4.0 — Nature sounds, section cards, green theme, new quick test and smoother puzzle
 

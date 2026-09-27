@@ -51,6 +51,14 @@ const FADE_STEP_MS = 40
 // How long to wait for a real SFX file to start loading before assuming
 // it's missing/broken and switching that key to its synthesized fallback.
 const LOAD_DETECTION_TIMEOUT_MS = 1200
+// playCustomAudio()'s own last-resort safety net (independent of any
+// particular caller's logic): once playback genuinely starts, release a
+// caller waiting on `onEnded` this many ms after the clip's own reported
+// duration — comfortably past normal playback jitter, but never forever.
+const FALLBACK_AUDIO_MARGIN_MS = 1500
+// Used instead of the above only when the browser can't report a finite
+// duration for this clip at all (rare, some streamed/odd files).
+const MAX_CUSTOM_AUDIO_WAIT_MS = 15000
 
 function readStoredMuted() {
   try {
@@ -330,9 +338,11 @@ export const playWrong = () => playSfx('wrong')
 export function playCustomAudio(src, { onEnded } = {}) {
   let cancelled = false
   let el = null
+  let fallbackTimer = null
   const finish = () => {
     if (cancelled) return
     cancelled = true // finish() itself is one-shot, same as the contract above
+    if (fallbackTimer) clearTimeout(fallbackTimer)
     onEnded?.()
   }
 
@@ -355,13 +365,27 @@ export function playCustomAudio(src, { onEnded } = {}) {
         console.warn(`[playCustomAudio] "${url}" failed to play (MediaError code: ${el.error?.code ?? 'unknown'}).`)
         finish()
       })
-      el.play().catch(() => {
-        /* Missing/broken file, or (rarely) autoplay still blocked despite
-           the app's own unlock-on-first-gesture handling — non-fatal, this
-           is a nice-to-have cue layered on top of the game, but callers
-           waiting on `onEnded` still need to be released. */
-        finish()
-      })
+      el.play()
+        .then(() => {
+          // Playback genuinely started: as a last-resort safety net (in
+          // case 'ended'/'error' never fire for some browser-specific
+          // reason), release any caller waiting on `onEnded` no later
+          // than a generous margin past the clip's own reported
+          // duration — never leaves a caller hanging forever on a clip
+          // that quietly never reports its own end.
+          if (Number.isFinite(el.duration) && el.duration > 0) {
+            fallbackTimer = setTimeout(finish, el.duration * 1000 + FALLBACK_AUDIO_MARGIN_MS)
+          } else {
+            fallbackTimer = setTimeout(finish, MAX_CUSTOM_AUDIO_WAIT_MS)
+          }
+        })
+        .catch(() => {
+          /* Missing/broken file, or (rarely) autoplay still blocked despite
+             the app's own unlock-on-first-gesture handling — non-fatal, this
+             is a nice-to-have cue layered on top of the game, but callers
+             waiting on `onEnded` still need to be released. */
+          finish()
+        })
     } catch {
       finish()
     }
@@ -375,6 +399,7 @@ export function playCustomAudio(src, { onEnded } = {}) {
     cancel: () => {
       if (cancelled) return
       cancelled = true
+      if (fallbackTimer) clearTimeout(fallbackTimer)
       if (el) {
         el.pause()
         el.removeEventListener('ended', finish)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Volume2, Loader2, VolumeX } from 'lucide-react'
+import { Play, Square, Loader2, VolumeX } from 'lucide-react'
 import { TAP_BOUNCE } from '../utils/motionPresets.js'
 import { resolveAudioSrc } from '../utils/media.js'
 
@@ -27,36 +27,78 @@ function describeMediaError(mediaError) {
 // useful for short sound-effect-length clips in a kids' game, and doesn't
 // match the app's visual style or RTL layout).
 //
+// THREE VISUAL STATES (`status`), always exactly one of:
+//   'idle'    — nothing happening yet, or a clip just finished/was
+//               paused: a solid Play triangle, ready to be (re)tapped.
+//   'loading' — play() was requested (by a click, or by `autoPlay` below)
+//               but the browser hasn't actually started producing audio
+//               yet: still resolving the real file path, still buffering,
+//               or stalled mid-playback ('waiting'). A spinner.
+//   'playing' — audio is genuinely, audibly playing right now (the
+//               native 'playing' event — NOT just 'play', which some
+//               browsers fire optimistically before there's enough data
+//               buffered to actually be audible yet). A filled square,
+//               so the icon change reads as "something is active" at a
+//               glance without implying a pause control exists — tapping
+//               the button at any time (including mid-playback) always
+//               RESTARTS the clip from 0, it never pauses it.
+// `failed` (separate from `status`) permanently overrides the icon with
+// a muted "no audio" glyph once resolveAudioSrc has tried every
+// candidate extension and found nothing playable.
+//
 // HOW THE FILE IS FOUND: before anything is played, `resolveAudioSrc`
 // (utils/media.js) checks what the server REALLY returns for the path —
 // and, if it isn't a real audio file, tries the same name with the other
 // common audio extensions (.mp3/.opus/.ogg/.m4a/.wav/...). This matters
 // because a missing file is NOT a 404 here: the dev server and Cloudflare
 // Pages both answer with index.html + status 200, which the <audio>
-// element can only report as an undecodable file. Resolving happens on
-// mount (not on click) so play() still runs synchronously inside the
-// click's user gesture — mobile Safari refuses play() after an `await`.
+// element can only report as an undecodable file.
+//
+// AUTOPLAY (optional — used by QuickTestGame to auto-advance between
+// questions): pass `autoPlay` + a `autoPlayToken` that changes once per
+// question. The very first time (per token) the real audio file finishes
+// resolving, an attempt to play it is made automatically. If the browser
+// blocks it (no qualifying user gesture yet — always true before the
+// very first tap anywhere in the quiz), the attempt fails silently and
+// the button just sits there in 'idle', waiting for a manual tap, exactly
+// as if `autoPlay` had never been set.
+//
+// `onPlaying` (optional) fires exactly once per successful play, at the
+// moment the 'playing' event confirms audio is genuinely audible — not
+// on click, and not on the earlier, less reliable 'play' event.
 //
 // No `type` attribute is set on purpose: the browser sniffs the real
 // container itself, which avoids the false "not supported" rejections a
 // wrong hint (especially for .opus) can cause.
-export default function AudioButton({ src, size = 'md', className = '' }) {
+export default function AudioButton({ src, size = 'md', className = '', autoPlay = false, autoPlayToken, onPlaying }) {
   const audioRef = useRef(null)
-  const [playing, setPlaying] = useState(false)
+  const [status, setStatus] = useState('idle') // 'idle' | 'loading' | 'playing'
   const [failed, setFailed] = useState(false)
-  // undefined = still resolving; string = the URL actually found.
+  // undefined = still resolving; string = the URL actually found; null = confirmed not found.
   const [resolvedSrc, setResolvedSrc] = useState(undefined)
+  // If a click (or an autoplay attempt) comes in before resolveAudioSrc
+  // has finished for the CURRENT src, this remembers to actually start
+  // playback the moment it does resolve, instead of the tap silently
+  // doing nothing.
+  const pendingPlayRef = useRef(false)
+  // Which autoPlayToken has already gotten its one automatic attempt —
+  // guards against re-attempting on every re-render/resolve-retry for
+  // the same question, while still allowing exactly one fresh attempt
+  // whenever the token (i.e. the question) actually changes.
+  const autoPlayedForRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
     setFailed(false)
-    setPlaying(false)
+    setStatus('idle')
     setResolvedSrc(undefined)
+    pendingPlayRef.current = false
     resolveAudioSrc(src).then((url) => {
       if (cancelled) return
       if (url) {
         setResolvedSrc(url)
       } else {
+        setResolvedSrc(null)
         setFailed(true)
       }
     })
@@ -65,22 +107,61 @@ export default function AudioButton({ src, size = 'md', className = '' }) {
     }
   }, [src])
 
-  function handleClick(e) {
-    e.stopPropagation()
+  function attemptPlay() {
     if (failed) return
     const audio = audioRef.current
-    if (!audio || !resolvedSrc) return
+    if (!audio || resolvedSrc === undefined) {
+      // Still resolving which file to use — remember to play once it's
+      // ready (see the effect below) instead of dropping this request.
+      pendingPlayRef.current = true
+      setStatus('loading')
+      return
+    }
+    if (!resolvedSrc) return // already confirmed missing
+    setStatus('loading') // flips to 'playing' on the real 'playing' event below
     audio.currentTime = 0
     audio.play().catch(() => {
-      /* Autoplay can be blocked before first user gesture — safe to ignore,
-         this IS a user gesture (a click) so it should normally succeed. */
+      // Blocked (no user-gesture yet, for an autoplay attempt) or the
+      // file turned out to be unplayable — either way, back to idle
+      // rather than stuck showing a spinner forever.
+      setStatus('idle')
     })
   }
+
+  function handleClick(e) {
+    e.stopPropagation()
+    attemptPlay()
+  }
+
+  // Fires the pending play the moment the real file finishes resolving —
+  // covers a tap (or an autoplay attempt further below) that arrived
+  // while resolveAudioSrc was still in flight.
+  useEffect(() => {
+    if (pendingPlayRef.current && resolvedSrc !== undefined) {
+      pendingPlayRef.current = false
+      if (resolvedSrc) attemptPlay()
+      else setStatus('idle')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvedSrc])
+
+  // Exactly one automatic play attempt per `autoPlayToken` value, fired
+  // as soon as the real file is known (immediately if already resolved,
+  // or once resolution finishes otherwise).
+  useEffect(() => {
+    if (!autoPlay || autoPlayToken === undefined) return
+    if (autoPlayedForRef.current === autoPlayToken) return
+    if (resolvedSrc === undefined) return // wait for resolution; this effect re-fires once it's set
+    autoPlayedForRef.current = autoPlayToken
+    if (resolvedSrc) attemptPlay()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay, autoPlayToken, resolvedSrc])
 
   function handleError() {
     // eslint-disable-next-line no-console
     console.warn(`[AudioButton] "${resolvedSrc}" (from "${src}") could not be played: ${describeMediaError(audioRef.current?.error)}`)
     setFailed(true)
+    setStatus('idle')
   }
 
   const sizeClass = size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-10 h-10' : 'w-12 h-12'
@@ -101,10 +182,12 @@ export default function AudioButton({ src, size = 'md', className = '' }) {
       >
         {failed ? (
           <VolumeX className={iconClass} />
-        ) : playing ? (
+        ) : status === 'loading' ? (
           <Loader2 className={`${iconClass} animate-spin`} />
+        ) : status === 'playing' ? (
+          <Square className={`${iconClass} fill-current`} />
         ) : (
-          <Volume2 className={iconClass} />
+          <Play className={`${iconClass} fill-current`} />
         )}
       </motion.button>
       {resolvedSrc && (
@@ -112,9 +195,13 @@ export default function AudioButton({ src, size = 'md', className = '' }) {
           ref={audioRef}
           src={resolvedSrc}
           preload="auto"
-          onPlay={() => setPlaying(true)}
-          onEnded={() => setPlaying(false)}
-          onPause={() => setPlaying(false)}
+          onPlaying={() => {
+            setStatus('playing')
+            onPlaying?.()
+          }}
+          onWaiting={() => setStatus('loading')}
+          onEnded={() => setStatus('idle')}
+          onPause={() => setStatus((s) => (s === 'playing' ? 'idle' : s))}
           onError={handleError}
         />
       )}
