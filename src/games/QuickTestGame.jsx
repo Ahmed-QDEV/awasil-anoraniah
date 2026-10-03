@@ -13,12 +13,12 @@ import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
 import SmartImage from '../components/SmartImage.jsx'
 
-const QUESTION_DURATION_MS = 7000 // strict 7s once the options are showing
+const QUESTION_DURATION_MS = 10000 // strict 10s once the options are showing
 const PASS_THRESHOLD = 0.7
-// How long the clicked option stays green before advancing on a CORRECT
-// answer — short and celebratory, not the longer ~1.7s used elsewhere in
-// the app, since a quick-fire test shouldn't stall on every right answer.
-const CORRECT_HOLD_MS = 500
+// How long the clicked option stays highlighted (green on correct, red on
+// wrong) before advancing — short, not the longer ~1.7s used elsewhere in
+// the app, since a quick-fire test shouldn't stall on every answer.
+const ANSWER_HOLD_MS = 500
 const PROMPT_SPRING = { type: 'spring', stiffness: 300, damping: 30 }
 
 // Builds the choice grid for question `index`: the correct answer plus up
@@ -62,9 +62,12 @@ function buildChoices(questions, index) {
 //   4. The SAME audio button stays tappable afterwards purely to replay
 //      the clip; replaying never re-triggers the shrink or restarts the
 //      timer (see revealAndStartTimer()'s guard).
-//   5. Correct → the tapped option flashes green for CORRECT_HOLD_MS,
-//      then auto-advance. Wrong OR timeout → advance INSTANTLY, with NO
-//      red highlight and NO reveal of the correct answer (strict test).
+//   5. Correct → the tapped option flashes green for ANSWER_HOLD_MS, then
+//      auto-advance. Wrong → the tapped option flashes RED for the same
+//      ANSWER_HOLD_MS, then auto-advance — the correct answer itself is
+//      still never revealed. Timeout → advance INSTANTLY with no
+//      highlight at all (there's no tapped option to highlight, and a
+//      strict timed test shouldn't pause to show anything once time's up).
 //   6. Advancing to the next question resets to step 2 and attempts to
 //      autoplay its clip immediately — which the browser will normally
 //      allow by then, since the player already interacted with question
@@ -91,6 +94,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   // true exactly once per question (see revealAndStartTimer).
   const [revealed, setRevealed] = useState(false)
 
+  const containerRef = useRef(null)
   const tickIdRef = useRef(null)
   const startRef = useRef(Date.now())
   const scoreRef = useRef(0) // mirrors `score` for reading inside the end-of-quiz check below
@@ -172,6 +176,24 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     }
   }
 
+  // Bug fix: leaving mid-question (tapping Home, or any other way this
+  // component unmounts) used to leave the prompt's <audio> element (owned
+  // by the AudioButton child — see AudioButton.jsx) playing in the
+  // background, since removing a component doesn't automatically pause
+  // media inside it quite as reliably as you'd expect in every browser —
+  // and whatever was about to auto-advance (the ANSWER_HOLD_MS timeout,
+  // or the countdown's own handleTimeout) kept running with it.
+  // useTimerSession already clears every pending timeout/interval
+  // scheduled through it on unmount (see its own `useEffect(() =>
+  // invalidate, ...)`), so nothing here duplicates that — this adds the
+  // other missing half: forcibly pausing any <audio> element still
+  // live anywhere in this game's own DOM subtree the instant it unmounts.
+  useEffect(() => {
+    return () => {
+      containerRef.current?.querySelectorAll('audio').forEach((el) => el.pause())
+    }
+  }, [])
+
   // This game has its own inline results screen instead of the shared
   // <WinModal> (see WinModal.jsx, which does the equivalent scroll reset
   // for every OTHER game) — same fix, same reason: force the viewport
@@ -196,9 +218,12 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     questionLockRef.current = true
     session.clearIntervalSafe(tickIdRef.current)
     const correct = choice.content === current.answer.content
+    // Both branches highlight the TAPPED option only (never the correct
+    // one, when wrong) for the same ANSWER_HOLD_MS, then advance — the
+    // only difference is the color (cardBg('correct'|'wrong', isDark),
+    // see the render below) and whether the score increments.
+    setSelectedId(choice._choiceId)
     if (correct) {
-      // Correct: a brief green flash on the tapped option, THEN advance.
-      setSelectedId(choice._choiceId)
       const nextScore = scoreRef.current + 1
       scoreRef.current = nextScore
       setScore(nextScore)
@@ -206,12 +231,15 @@ export default function QuickTestGame({ data: questions, onComplete }) {
         playCorrect()
         playCustomAudio(current.successAudio)
         goNext(nextScore)
-      }, CORRECT_HOLD_MS)
+      }, ANSWER_HOLD_MS)
     } else {
-      // Wrong: advance INSTANTLY — no highlight, no reveal of the right
-      // answer (strict test environment). scoreRef is unchanged.
-      playWrong()
-      goNext(scoreRef.current)
+      // Wrong: brief RED flash on the tapped option — the correct answer
+      // itself is still never revealed (strict test environment).
+      // scoreRef is unchanged.
+      session.setTimeoutSafe(() => {
+        playWrong()
+        goNext(scoreRef.current)
+      }, ANSWER_HOLD_MS)
     }
   }
 
@@ -243,7 +271,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   // pulse() the instant before that swap would target a component that
   // hasn't mounted yet and silently do nothing.
   return (
-    <motion.div animate={controls}>
+    <motion.div ref={containerRef} animate={controls}>
       {finished ? (
         <div className="max-w-md mx-auto p-6 flex flex-col items-center gap-4 text-center">
           {passed && (
@@ -339,6 +367,7 @@ export default function QuickTestGame({ data: questions, onComplete }) {
                 const isSelected = selectedId === choice._choiceId
                 const isCorrectChoice = choice.content === current.answer.content
                 const showAsCorrect = isSelected && isCorrectChoice
+                const showAsWrong = isSelected && !isCorrectChoice
                 return (
                   <motion.div
                     key={choice._choiceId}
@@ -352,9 +381,13 @@ export default function QuickTestGame({ data: questions, onComplete }) {
                       // (an inline `animate` style always wins over a
                       // Tailwind class on the same element), leaving light
                       // text on a white card in dark mode.
-                      backgroundColor: showAsCorrect ? cardBg('correct', isDark) : cardBg('idle', isDark),
+                      backgroundColor: showAsCorrect
+                        ? cardBg('correct', isDark)
+                        : showAsWrong
+                          ? cardBg('wrong', isDark)
+                          : cardBg('idle', isDark),
                     }}
-                    transition={{ duration: CORRECT_HOLD_MS / 1000, ease: 'easeInOut' }}
+                    transition={{ duration: ANSWER_HOLD_MS / 1000, ease: 'easeInOut' }}
                     onClick={() => handleChoose(choice)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -364,7 +397,13 @@ export default function QuickTestGame({ data: questions, onComplete }) {
                     }}
                     className={`relative p-4 rounded-2xl shadow font-bold text-2xl sm:text-4xl text-gray-800 dark:text-gray-100 min-h-[6rem] flex items-center justify-center cursor-pointer border-2 dark:bg-gray-800 ${
                       isSelected ? 'z-20' : 'z-0'
-                    } ${showAsCorrect ? 'border-green-300 dark:border-green-700' : 'border-gray-100 dark:border-gray-600'}`}
+                    } ${
+                      showAsCorrect
+                        ? 'border-green-300 dark:border-green-700'
+                        : showAsWrong
+                          ? 'border-red-300 dark:border-red-700'
+                          : 'border-gray-100 dark:border-gray-600'
+                    }`}
                   >
                     {choice.type === 'image' ? (
                       <SmartImage src={choice.content} alt="" className="max-h-20 mx-auto object-contain" />

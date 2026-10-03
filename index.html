@@ -36,14 +36,22 @@
          Safari's "Add to Home Screen" doesn't read the manifest icons. -->
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="icon" href="/icon-192.png" />
-    <!-- Noto Naskh Arabic: a classic, highly legible Quranic-style Arabic
-         font — used app-wide (see tailwind.config.js `font-noto-naskh`,
-         applied as the default body font below). Cairo is still loaded and
-         kept available as `font-cairo` for anywhere a rounder UI font is
-         still wanted, but it's no longer the default. -->
+    <!-- Amiri: a traditional Quranic-style Arabic typeface, chosen as the
+         app's default (see tailwind.config.js `font-amiri`, applied as
+         the default body font below) specifically because its mark-
+         positioning handles STACKED diacritics correctly — e.g. a
+         kasratain correctly sitting under the LETTER even when a shadda
+         also sits above it, which Noto Naskh Arabic (still loaded below
+         and kept available as `font-noto-naskh`) was rendering wrong
+         (the kasratain was landing under the shadda instead). Cairo is
+         also still loaded and kept available as `font-cairo` for
+         anywhere a rounder UI font is still wanted. Both 400 and 700
+         weights are loaded for Amiri so `font-bold`/`font-extrabold`
+         (used throughout the UI) still render as real bold, not a
+         missing-weight fallback. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <!-- Structured data (schema.org) — helps search engines understand
          what this site actually is, independent of anything client-side
          JS renders. -->
@@ -58,7 +66,7 @@
     }
     </script>
   </head>
-  <body class="font-noto-naskh">
+  <body class="font-amiri">
     <!-- IMPORTANT: this is the ONLY content inside #root that ships in
          the raw HTML — everything else (the actual app) is rendered by
          React after main.jsx mounts. A search-engine crawler that

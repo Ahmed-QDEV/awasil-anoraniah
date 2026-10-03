@@ -10,11 +10,20 @@ export default {
       fontFamily: {
         // Cairo is a friendly, highly-legible Arabic/Latin font — loaded via Google Fonts in index.html
         cairo: ['Cairo', 'sans-serif'],
-        // Noto Naskh Arabic — the app's global default font (see index.html
-        // <body class="font-noto-naskh">). A classic Naskh book/Quranic
-        // style, well suited to a Qaida Nooraniya app. Falls back to Cairo
-        // (still Arabic-aware) and then generic serif/sans.
+        // Noto Naskh Arabic — kept available (no longer the default; see
+        // `amiri` below) for anywhere a plainer book-Naskh style is still
+        // wanted. Falls back to Cairo (still Arabic-aware) and then
+        // generic serif/sans.
         'noto-naskh': ['"Noto Naskh Arabic"', 'Cairo', 'serif'],
+        // Amiri — the app's global default font (see index.html
+        // <body class="font-amiri">). A traditional Quranic-style Naskh
+        // typeface, well suited to a Qaida Nooraniya app, and chosen
+        // specifically because it positions STACKED diacritics correctly
+        // (e.g. a kasratain under the letter even with a shadda also
+        // present) — Noto Naskh Arabic was rendering that particular
+        // combination wrong. Falls back to Noto Naskh Arabic, then Cairo,
+        // then generic serif.
+        amiri: ['Amiri', '"Noto Naskh Arabic"', 'Cairo', 'serif'],
       },
       colors: {
         // These resolve from CSS custom properties (defined in index.css)

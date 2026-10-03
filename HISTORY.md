@@ -17,6 +17,7 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 0.6.0 | 2026-10-03 | Quick-test fixes, page transitions removed, font and sound settings |
 | 0.5.0 | 2026-09-27 | Scroll bug fix and a redesigned quick-test flow |
 | 0.4.0 | 2026-09-25 | Nature sounds, section cards, green theme, new quick test and smoother puzzle |
 | 0.3.0 | 2026-09-18 | New spelling lessons, section colours and lesson ordering (74 lessons) |
@@ -24,6 +25,18 @@ A chronological record of how the project evolved, version by version. Newest fi
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 0.6.0 — Quick-test fixes, page transitions removed, font and sound settings
+
+**Date:** 2026-10-03  
+**Source:** `anoraniah-updated-17.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- Quick test: audio is cleaned up on exit, the timer is 10 seconds, and a wrong answer is shown in red.
+- Page transition animations removed, and the default font changed to fix shadda overlapping kasra tanween.
+- Sound settings moved into the sidebar, replacing the old mute switch.
+- Two merges restored the `opus` audio format and the image fields in `lessons.js` (40 audio paths, 75 of 76 images), with `image/26.jpg` deliberately left out.
+- Note: the original sidebar text said "Version 1.0.0"; here it was set to 0.6.0 to match the placeholder version number.
 
 ## Version 0.5.0 — Scroll bug fix and a redesigned quick-test flow
 

@@ -222,23 +222,30 @@ export default function Sidebar({
                   </motion.button>
                 </div>
 
-                {/* كتم الصوت — the app-wide sound toggle (click/correct/
-                    wrong feedback SFX, and lesson intro/success clips). It
-                    used to live in the Header; now it lives here with
-                    every other sound/appearance control. This is separate
-                    from "أصوات الطبيعة" below, which only controls the
-                    optional looping background sound. */}
+                {/* الصوت (Master Sound) — one switch that governs EVERY
+                    sound the app can make: click/correct/wrong feedback
+                    SFX, lesson intro/success clips, AND (via the
+                    conditional render a bit further down) whether
+                    "أصوات الطبيعة" is even offered at all. It used to
+                    live in the Header; now it lives here with every
+                    other sound/appearance control. Turning this OFF is a
+                    strictly stronger silence than picking "بدون" in
+                    Nature Sounds — it mutes everything, and Nature
+                    Sounds' own options become unreachable while it's off
+                    (see the `{!muted && ...}` guard below) rather than
+                    just visually disabled, so there's no control left on
+                    screen that looks like it should make sound but can't. */}
                 <div className="flex items-center justify-between gap-3 mb-4 bg-gray-50 dark:bg-gray-800/60 rounded-xl px-3.5 py-2.5">
                   <span className="flex items-center gap-2 font-bold text-sm text-gray-600 dark:text-gray-300">
                     {muted ? <VolumeX className="w-4 h-4 text-gray-400" /> : <Volume2 className="w-4 h-4 text-candy-purple" />}
-                    {t(muted ? 'unmute' : 'mute')}
+                    {t('soundMaster')}
                   </span>
                   <motion.button
                     whileTap={{ scale: 0.92 }}
                     onClick={handleToggleMuted}
                     role="switch"
                     aria-checked={!muted}
-                    aria-label={muted ? t('unmute') : t('mute')}
+                    aria-label={t('soundMaster')}
                     className={`w-14 h-8 rounded-full p-1 flex transition-colors shrink-0 ${
                       !muted ? 'bg-candy-purple justify-end' : 'bg-gray-300 justify-start'
                     }`}
@@ -347,9 +354,18 @@ export default function Sidebar({
                 </div>
               </section>
 
-              {/* الموسيقى الخلفية — nothing plays by default; the player
-                  chooses a track (or none) from src/data/backgroundSounds.js. */}
-              <BackgroundMusicPicker />
+              {/* أصوات الطبيعة — completely hidden (not just visually
+                  disabled) while Master Sound is off: there is then
+                  nothing it could do (every track would be silent
+                  anyway, per syncBgm()'s own `!muted` check in
+                  audioManager.js), so showing live-looking controls that
+                  can't actually produce sound would just be confusing.
+                  A one-line hint replaces it instead of leaving a gap. */}
+              {!muted ? (
+                <BackgroundMusicPicker />
+              ) : (
+                <p className="text-xs text-gray-400 dark:text-gray-500 text-center">{t('soundOffHint')}</p>
+              )}
 
               {/* الدعم — WhatsApp */}
               {WHATSAPP_NUMBER && (

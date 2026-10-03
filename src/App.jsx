@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle } from 'lucide-react'
 import { lessons } from './data/lessons.js'
 import { useTheme } from './hooks/useTheme.js'
@@ -20,11 +19,6 @@ import InstallSuggestion from './components/InstallSuggestion.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
 
 const INSTALL_SUGGESTION_KEY = 'installSuggestionShown'
-// Kept in lockstep with the root <motion.div>'s own exit transition
-// duration near the bottom of this file (currently 0.25s) plus a small
-// safety margin — see the scroll-restoration effect's own comment for
-// exactly why this delay has to exist and why it must be >= that value.
-const RESTORE_DELAY_MS = 300
 
 // Short share links: the URL carries the lesson's `id` (e.g. "l3-huroof-
 // muqattaa"), not its (often long, Arabic, percent-encoded) display name.
@@ -211,7 +205,6 @@ export default function App() {
       : savedScrollRef.current
 
     let frame = null
-    let timeoutId = null
     let attempts = 0
     const MAX_ATTEMPTS = 30 // ~0.5s at 60fps — comfortably covers layout settling
 
@@ -225,23 +218,14 @@ export default function App() {
       }
     }
 
-    // THE SCROLL GLITCH, part 2: the outer <AnimatePresence> below (no
-    // mode="wait" — see its own comment for why) keeps the OUTGOING
-    // screen mounted, fully in normal document flow, for the whole
-    // RESTORE_DELAY_MS exit transition, stacked right above/below this
-    // incoming one. Starting the restore attempt immediately would
-    // measure `document.documentElement.scrollHeight` while BOTH screens
-    // still exist at once — an inflated, temporary number an early
-    // attempt could satisfy "closeEnough" against, only for that target
-    // to be wrong the instant the outgoing screen's height disappears a
-    // moment later (nothing here re-corrects it once the loop above has
-    // already stopped). Waiting out the transition first — matching
-    // GameContainer.jsx's own unmount-triggered reset for the reverse
-    // direction — guarantees the very first measurement already reflects
-    // the DOM's real, settled height.
-    timeoutId = setTimeout(() => {
-      frame = requestAnimationFrame(tryRestore)
-    }, RESTORE_DELAY_MS)
+    // Screens now swap instantly (no AnimatePresence exit transition — see
+    // the render below), so there is no longer an overlapping-DOM window
+    // where this would measure a temporarily-inflated document height.
+    // The retry loop itself still earns its keep for a separate reason:
+    // images, web fonts, and staggered card entrance animations can keep
+    // growing the real layout for a few more frames after mount even on
+    // an otherwise-instant screen swap.
+    frame = requestAnimationFrame(tryRestore)
 
     updateDocumentMeta({
       title: t('appName'),
@@ -250,7 +234,6 @@ export default function App() {
     })
 
     return () => {
-      if (timeoutId) clearTimeout(timeoutId)
       if (frame) cancelAnimationFrame(frame)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -487,29 +470,20 @@ export default function App() {
           sits in its own stacking context guaranteed to render above the
           background layer regardless of any ancestor quirks. */}
       <div className="relative z-10">
-        {/* mode="wait" (sequential exit-then-enter) was removed here: it
-            held the OLD screen on-screen, fully opaque-to-transparent
-            mid-fade, for the whole exit duration BEFORE the new screen
-            was even mounted — if that exit ever stalled for any reason
-            (a scheduled callback still touching state on the exiting
-            tree, a slow device dropping the animation's last few
-            frames), the incoming screen simply never appeared, reading
-            to the player as a blank/frozen screen with no way forward
-            except reloading. The default (overlapping) mode mounts the
-            next screen immediately, so there is never a window where
-            neither screen is actually on-screen — even a broken exit
-            animation on the old tree can no longer block navigation. */}
-        <AnimatePresence>
-          <motion.div
-            key={currentLessonId || 'home'}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-          >
-            {content}
-          </motion.div>
-        </AnimatePresence>
+        {/* No page-transition animation on purpose: an AnimatePresence
+            fade here (even the brief ~0.25s one this used to be) kept
+            the OUTGOING screen mounted, in normal document flow, for the
+            whole transition — stacked right alongside the incoming
+            screen for that entire window. That overlap was the real
+            root cause of a scroll/layout glitch (header jumping,
+            measuring an inflated document height mid-transition — see
+            GameContainer.jsx's unmount effect and the scroll-restoration
+            effect above for what's still needed independent of this).
+            Plain conditional rendering swaps screens in the same React
+            commit: the old one is actually gone before the new one ever
+            paints, with no in-between frame where both exist at once.
+            `key` still forces a full remount on every screen change. */}
+        <div key={currentLessonId || 'home'}>{content}</div>
 
         <Sidebar
           open={sidebarOpen}
