@@ -17,6 +17,7 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 0.7.0 | 2026-10-15 | Header wave, background-audio lifecycle and sidebar adjustments |
 | 0.6.0 | 2026-10-03 | Quick-test fixes, page transitions removed, font and sound settings |
 | 0.5.0 | 2026-09-27 | Scroll bug fix and a redesigned quick-test flow |
 | 0.4.0 | 2026-09-25 | Nature sounds, section cards, green theme, new quick test and smoother puzzle |
@@ -25,6 +26,17 @@ A chronological record of how the project evolved, version by version. Newest fi
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 0.7.0 — Header wave, background-audio lifecycle and sidebar adjustments
+
+**Date:** 2026-10-15  
+**Source:** `anoraniah-updated-18.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- An animated wave in the header replaces the static colour bar.
+- Audio pauses and resumes when the user switches away from the page and back (page-visibility listener).
+- Sidebar reordered, and "Nature sounds" is always shown.
+- Default font size is "large" for new users.
 
 ## Version 0.6.0 — Quick-test fixes, page transitions removed, font and sound settings
 

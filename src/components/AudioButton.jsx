@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Play, Square, Loader2, VolumeX } from 'lucide-react'
 import { TAP_BOUNCE } from '../utils/motionPresets.js'
 import { resolveAudioSrc } from '../utils/media.js'
+import { isMuted, trackExternalAudio } from '../utils/audioManager.js'
 
 // Human-readable form of the native MediaError codes, purely for the
 // console diagnostics below.
@@ -109,6 +110,13 @@ export default function AudioButton({ src, size = 'md', className = '', autoPlay
 
   function attemptPlay() {
     if (failed) return
+    // Master Sound governs every educational-content clip this button
+    // can play — a hard no-op while it's off, same as every other sound
+    // in the app (see audioManager.js's own comment on setMuted()).
+    // Checked before even touching `status`/the pending-play bookkeeping
+    // below: nothing is "waiting to play" if sound is off, so there's
+    // nothing to resolve back to idle later either.
+    if (isMuted()) return
     const audio = audioRef.current
     if (!audio || resolvedSrc === undefined) {
       // Still resolving which file to use — remember to play once it's
@@ -126,6 +134,12 @@ export default function AudioButton({ src, size = 'md', className = '', autoPlay
       // rather than stuck showing a spinner forever.
       setStatus('idle')
     })
+    // Lets audioManager.js's setMuted() reach back and pause this exact
+    // element immediately if Master Sound is switched off while it's
+    // mid-playback — the element's own 'pause' event then flows through
+    // the existing onPause handler below, which already flips `status`
+    // back to 'idle' correctly; nothing else needs to change for that.
+    trackExternalAudio(audio)
   }
 
   function handleClick(e) {

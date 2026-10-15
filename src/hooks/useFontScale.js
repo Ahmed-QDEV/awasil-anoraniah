@@ -19,7 +19,7 @@ const STORAGE_KEY = 'app-font-scale'
 
 export const FONT_SIZES = ['small', 'medium', 'large']
 const SCALE_BY_SIZE = { small: 0.9, medium: 1.0, large: 1.15 }
-const DEFAULT_SIZE = 'medium'
+const DEFAULT_SIZE = 'large'
 
 function readStored() {
   try {

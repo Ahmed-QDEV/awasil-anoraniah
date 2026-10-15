@@ -63,15 +63,15 @@ const MAX_CUSTOM_AUDIO_WAIT_MS = 15000
 function readStoredMuted() {
   try {
     const stored = localStorage.getItem(MUTE_STORAGE_KEY)
-    // No stored preference yet (first-ever visit) — default to MUTED.
-    // Only an explicit prior toggle (either value, once actually stored)
-    // overrides this; distinguished from "false" via the null check,
-    // since localStorage.getItem() returns null for a key that was never
-    // set at all, not the string 'false'.
-    if (stored === null) return true
+    // No stored preference yet (first-ever visit) — default to UNMUTED
+    // (Master Sound ON). Only an explicit prior toggle (either value,
+    // once actually stored) overrides this; distinguished from "false"
+    // via the null check, since localStorage.getItem() returns null for
+    // a key that was never set at all, not the string 'false'.
+    if (stored === null) return false
     return stored === 'true'
   } catch {
-    return true
+    return false
   }
 }
 
@@ -84,6 +84,15 @@ function readStoredBgmChoice() {
   }
   return BGM_OFF // default: no background music
 }
+
+// <audio> elements owned by OTHER components (AudioButton.jsx's prompt/
+// choice clips, GameCard.jsx's memory-match audio cards — i.e. the
+// educational content audio: introAudio/successAudio/QuickTest prompts
+// etc.) register themselves here via playGuarded() below, so that Master
+// Sound is a genuinely ABSOLUTE mute: it can silence something already
+// mid-playback that this file didn't itself start, not just block future
+// playCustomAudio()/SFX/BGM attempts (which it already did).
+const activeExternalEls = new Set()
 
 let muted = readStoredMuted()
 let unlocked = false
@@ -335,6 +344,43 @@ export const playWrong = () => playSfx('wrong')
  * moves on before the clip would naturally finish (question changed,
  * restarted, unmounted), so a late `onEnded` can't act on stale state.
  */
+/**
+ * Registers an `<audio>` element THIS FILE DOES NOT OWN — AudioButton.jsx's
+ * prompt/choice clips and GameCard.jsx's memory-match audio cards call
+ * this right alongside their OWN `el.play()` — so that if Master Sound is
+ * switched ON->OFF while `el` happens to be mid-playback, setMuted()
+ * (below) can reach back into this same tracking set and pause it
+ * immediately: the same "instant, no fade" guarantee already given to
+ * SFX and background-music elements this file creates itself. (Whether
+ * play() is even ATTEMPTED in the first place while already muted is the
+ * caller's own responsibility — check `isMuted()` first — since only the
+ * caller knows how it wants to reflect "blocked because muted" in its own
+ * UI state; this file has no opinion on that.) The element un-registers
+ * itself automatically once playback stops for any reason (ended,
+ * paused, a replay's own seek-to-0, an error), so nothing here needs an
+ * explicit "stop tracking" call from the caller.
+ */
+export function trackExternalAudio(el) {
+  if (!el) return
+  activeExternalEls.add(el)
+  const untrack = () => activeExternalEls.delete(el)
+  el.addEventListener('pause', untrack, { once: true })
+  el.addEventListener('ended', untrack, { once: true })
+  el.addEventListener('error', untrack, { once: true })
+}
+
+/**
+ * Convenience wrapper over trackExternalAudio() for simple fire-and-forget
+ * callers that don't need their own .play()/.catch() handling (GameCard's
+ * memory-match flip sounds): while muted, a hard no-op (never even
+ * attempts play()); otherwise plays `el` and tracks it exactly as above.
+ */
+export function playGuarded(el) {
+  if (!el || muted) return
+  el.play().catch(() => {})
+  trackExternalAudio(el)
+}
+
 export function playCustomAudio(src, { onEnded } = {}) {
   let cancelled = false
   let el = null
@@ -502,6 +548,39 @@ export function isMuted() {
   return muted
 }
 
+// Pauses EVERY currently playing sound source, of every kind, in one
+// stroke — real HTMLAudioElement SFX (if one happens to be mid-playback),
+// every background-music <audio> element, every educational-content
+// <audio> element registered via playGuarded() (AudioButton/GameCard —
+// introAudio, successAudio, QuickTest prompts, memory-match audio cards,
+// etc.), and the single shared Web Audio master gain (silencing any
+// in-flight synthesized SFX tone). Shared by setMuted(true) below AND by
+// the page-visibility handling further down — backgrounding the tab must
+// silence everything just as instantly and completely as muting does,
+// without actually touching the `muted` preference itself.
+function silenceAllAudio() {
+  Object.entries(bgmEls).forEach(([id, el]) => {
+    clearFade(id)
+    if (el && !el.paused) el.pause()
+  })
+  Object.values(sfxEls).forEach((el) => {
+    if (el && !el.paused) el.pause()
+  })
+  // Educational content audio (AudioButton/GameCard clips) registered via
+  // playGuarded()/trackExternalAudio() — pausing each fires its own
+  // 'pause' listener, which un-registers it, so iterate a snapshot
+  // rather than the live Set while it's being mutated out from under it.
+  Array.from(activeExternalEls).forEach((el) => {
+    if (el && !el.paused) el.pause()
+  })
+  const ctx = getAudioCtx()
+  const masterGain = getMasterFallbackGain()
+  if (ctx && masterGain) {
+    masterGain.gain.cancelScheduledValues(ctx.currentTime)
+    masterGain.gain.setValueAtTime(0, ctx.currentTime)
+  }
+}
+
 export function setMuted(next) {
   muted = next
   try {
@@ -511,25 +590,10 @@ export function setMuted(next) {
   }
 
   if (muted) {
-    // MUTING must be INSTANT, not a gradual fade — every currently
-    // playing sound source, of every kind, goes silent in this one call:
-    //   - real HTMLAudioElement SFX, if one happens to be mid-playback
-    //   - every background-music <audio> element
-    //   - the single shared Web Audio master gain, which silences any
-    //     in-flight synthesized SFX tone in one stroke
-    Object.entries(bgmEls).forEach(([id, el]) => {
-      clearFade(id)
-      if (el && !el.paused) el.pause()
-    })
-    Object.values(sfxEls).forEach((el) => {
-      if (el && !el.paused) el.pause()
-    })
-    const ctx = getAudioCtx()
-    const masterGain = getMasterFallbackGain()
-    if (ctx && masterGain) {
-      masterGain.gain.cancelScheduledValues(ctx.currentTime)
-      masterGain.gain.setValueAtTime(0, ctx.currentTime)
-    }
+    // Together with syncBgm()/notify() below, this makes Master Sound a
+    // genuinely ABSOLUTE mute: nothing anywhere in the app can be heard
+    // while it's off.
+    silenceAllAudio()
   } else {
     // Unmuting: restore the Web Audio master gain immediately (nothing is
     // scheduled to play until a sound is triggered again).
@@ -551,6 +615,51 @@ export function toggleMuted() {
 export function subscribeMuted(callback) {
   listeners.add(callback)
   return () => listeners.delete(callback)
+}
+
+// ---------------------------------------------------------------------------
+// Page Visibility — backgrounding the tab (switching tabs/apps, minimizing,
+// locking the phone, the OS Home button/gesture on mobile) must silence
+// every sound immediately, the same as Master Sound being switched off —
+// a lesson's narration or a looping nature-sound track audibly continuing
+// to play while the app isn't even on screen is exactly the kind of thing
+// a parent would (rightly) find alarming/unacceptable.
+//
+// This is DELIBERATELY NOT the same thing as calling setMuted(true): it
+// never touches the `muted` preference, never writes to localStorage, and
+// never calls notify() — the Sidebar's Master Sound switch must still show
+// its real last state the whole time, not flip to "off" just because the
+// tab was backgrounded. It's a separate, temporary "paused because hidden"
+// condition layered on top of whatever `muted` already was.
+//
+// Coming back (tab refocused, app reopened): if the player had explicitly
+// muted before backgrounding, everything correctly stays silent — the
+// Web Audio master gain is restored to ITS actual muted-appropriate value
+// (0 if still muted, 1 otherwise), never unconditionally un-muted. Only
+// the chosen background nature-sound track is actually resumed, via the
+// exact same syncBgm() every other play/pause/choice path already goes
+// through — so it naturally stays silent if Master Sound is off, no
+// track is chosen, or a lesson is currently open (bgmSuspended). SFX are
+// instantaneous blips with nothing meaningful to "resume". Educational
+// content audio (a clip that was mid-playback when backgrounded) is
+// likewise simply left stopped rather than resumed from wherever it left
+// off — picking a narration back up mid-sentence after an unknown amount
+// of real time has passed would be more confusing than helpful.
+function handleVisibilityChange() {
+  if (document.hidden) {
+    silenceAllAudio()
+    return
+  }
+  const ctx = getAudioCtx()
+  if (ctx && masterFallbackGain) {
+    masterFallbackGain.gain.cancelScheduledValues(ctx.currentTime)
+    masterFallbackGain.gain.setValueAtTime(muted ? 0 : 1, ctx.currentTime)
+  }
+  syncBgm()
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 }
 
 // Start looking up the real files right away (a HEAD request each), so by

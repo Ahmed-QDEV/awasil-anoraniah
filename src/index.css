@@ -202,6 +202,40 @@ body {
   }
 }
 
+/* Header animated wave (Header.jsx) — replaces the old flat 1px colored
+   border with two overlapping sine-wave <svg> layers, each drawn at
+   DOUBLE the strip's own width (w-[200%]) with the exact same wave
+   pattern repeated twice back-to-back, then scrolled horizontally by
+   exactly one period's worth (-50% of that doubled width == -100% of one
+   period) in a seamless loop: the instant it "resets" from -50% back to
+   0%, the visible pixels are identical, so there's no visible jump.
+   Two layers, different durations AND opposite directions (back layer
+   forwards/slower, front layer reversed/faster — see the classes below),
+   is what gives the fluid parallax feel rather than one wave sliding by
+   uniformly. Colors are read live from the theme's own CSS variables
+   (index.css's .theme-* blocks), so the wave always matches whichever
+   theme is active, same as the border it replaced. */
+@keyframes header-wave-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.header-wave-back {
+  animation: header-wave-scroll 16s linear infinite;
+}
+.header-wave-front {
+  animation: header-wave-scroll 10s linear infinite reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-wave-back,
+  .header-wave-front {
+    animation: none;
+  }
+}
+
 /* Small custom scrollbar so long deck lists feel tidy on desktop */
 ::-webkit-scrollbar {
   width: 10px;

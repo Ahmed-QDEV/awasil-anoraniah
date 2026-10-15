@@ -39,9 +39,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.png', 'brand.jpg'],
       manifest: {
-        name: 'النورانية للأطفال',
+        name: 'منصة النورانية للأطفال',
         short_name: 'النورانية',
-        description: 'منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية',
+        description: 'منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة بخطوة، من خلال ألعاب تعليمية ممتعة.',
         lang: 'ar',
         dir: 'rtl',
         start_url: '.',

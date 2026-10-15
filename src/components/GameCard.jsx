@@ -6,6 +6,7 @@ import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
 import SmartImage from './SmartImage.jsx'
 import { resolveAudioSrc } from '../utils/media.js'
+import { playGuarded } from '../utils/audioManager.js'
 
 export const CARD_SIZE_CLASSES = {
   small: 'h-20 sm:h-24',
@@ -49,13 +50,14 @@ export default function GameCard({ card, isFlipped, isMatched, celebrating, isWr
     setImageFailed(false)
   }, [card.content])
 
-  // Play the card's audio the moment it becomes flipped
+  // Play the card's audio the moment it becomes flipped. playGuarded()
+  // (audioManager.js) makes this Master-Sound-aware: a silent no-op while
+  // muted, and still safely swallows an autoplay-blocked rejection the
+  // same as the old direct .play().catch() did.
   useEffect(() => {
     if (isFlipped && card.type === 'audio' && audioRef.current) {
       audioRef.current.currentTime = 0
-      audioRef.current.play().catch(() => {
-        /* Autoplay can be blocked before first user gesture — safe to ignore */
-      })
+      playGuarded(audioRef.current)
     }
   }, [isFlipped, card.type])
 
@@ -63,7 +65,7 @@ export default function GameCard({ card, isFlipped, isMatched, celebrating, isWr
     e.stopPropagation()
     if (audioRef.current) {
       audioRef.current.currentTime = 0
-      audioRef.current.play().catch(() => {})
+      playGuarded(audioRef.current)
     }
   }
 

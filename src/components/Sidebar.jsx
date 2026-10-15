@@ -319,6 +319,18 @@ export default function Sidebar({
                   })}
                 </div>
 
+                {/* أصوات الطبيعة — positioned directly above Font Size.
+                    Always visible regardless of Master Sound's state:
+                    picking a track while muted still saves the choice
+                    (and still shows as selected); it simply won't be
+                    audible until Master Sound is turned back on —
+                    audioManager.js's own `!muted` check in syncBgm()
+                    already prevents it from actually playing meanwhile,
+                    so no extra guard is needed here. */}
+                <div className="mt-4">
+                  <BackgroundMusicPicker />
+                </div>
+
                 {/* حجم الخط — 3 discrete size buttons (was a slider) */}
                 <h4 className="flex items-center gap-2 font-bold text-sm text-gray-500 dark:text-gray-400 mt-4 mb-2">
                   <ALargeSmall className="w-4 h-4 text-candy-purple" /> {t('fontSize')}
@@ -353,19 +365,6 @@ export default function Sidebar({
                   })}
                 </div>
               </section>
-
-              {/* أصوات الطبيعة — completely hidden (not just visually
-                  disabled) while Master Sound is off: there is then
-                  nothing it could do (every track would be silent
-                  anyway, per syncBgm()'s own `!muted` check in
-                  audioManager.js), so showing live-looking controls that
-                  can't actually produce sound would just be confusing.
-                  A one-line hint replaces it instead of leaving a gap. */}
-              {!muted ? (
-                <BackgroundMusicPicker />
-              ) : (
-                <p className="text-xs text-gray-400 dark:text-gray-500 text-center">{t('soundOffHint')}</p>
-              )}
 
               {/* الدعم — WhatsApp */}
               {WHATSAPP_NUMBER && (

@@ -3,9 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
-    <title>النورانية للأطفال</title>
-    <meta name="description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية" />
+    <title>منصة النورانية للأطفال</title>
+    <meta name="description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة بخطوة، من خلال ألعاب تعليمية ممتعة: تطابق الحروف، ترتيب الكلمات، تكوين الحروف، واختبارات سريعة بالصوت." />
+    <meta name="keywords" content="القاعدة النورانية, تعليم الحروف العربية للأطفال, تعلم القراءة العربية, الحروف الهجائية, تهجئة الحروف, تجويد للأطفال, ألعاب تعليمية للأطفال, تطبيق تعليمي عربي, تعليم الأطفال القرآن, الحروف المشددة, الحروف المنونة, حروف المد" />
     <meta name="theme-color" content="#9b5de5" />
+    <!-- Cloudflare Web Analytics readiness: this <head> is a single,
+         standard block with no Content-Security-Policy meta tag and no
+         CSP response header (see public/_headers) restricting script-src
+         — both would silently block Cloudflare's auto-injected beacon
+         script (https://static.cloudflareinsights.com/beacon.min.js).
+         Enabling "Web Analytics" for this project in the Cloudflare
+         Pages dashboard (with automatic injection on) needs no further
+         change here: Cloudflare inserts the script tag into the served
+         HTML at the edge itself, right before </body>, on every request. -->
     <!-- Base OpenGraph/Twitter tags — these are the STATIC fallback every
          crawler sees by default. Per-lesson overrides (title/description/
          canonical url) for a shared `/?lesson=<id>` link are injected at
@@ -20,15 +30,16 @@
          image awkwardly in a link-preview card. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="النورانية للأطفال" />
-    <meta property="og:title" content="النورانية للأطفال" />
-    <meta property="og:description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية" />
+    <meta property="og:title" content="منصة النورانية للأطفال" />
+    <meta property="og:description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة بخطوة، من خلال ألعاب تعليمية ممتعة." />
     <meta property="og:image" content="/social-preview.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:locale" content="ar_AR" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="النورانية للأطفال" />
-    <meta name="twitter:description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية" />
+    <meta name="twitter:title" content="منصة النورانية للأطفال" />
+    <meta name="twitter:description" content="منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة بخطوة، من خلال ألعاب تعليمية ممتعة." />
     <meta name="twitter:image" content="/social-preview.jpg" />
     <!-- vite-plugin-pwa injects the manifest link + service worker
          registration automatically at build time — nothing else needed
@@ -59,9 +70,9 @@
     {
       "@context": "https://schema.org",
       "@type": "EducationalOrganization",
-      "name": "النورانية للأطفال",
+      "name": "منصة النورانية للأطفال",
       "url": "https://anoraniah.pages.dev/",
-      "description": "منصة تعليمية تفاعلية لتعليم القاعدة النورانية للأطفال.",
+      "description": "منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة بخطوة، من خلال ألعاب تعليمية ممتعة.",
       "inLanguage": "ar"
     }
     </script>
@@ -83,10 +94,11 @@
          #root's contents entirely on mount. -->
     <div id="root">
       <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
-        <h1>النورانية للأطفال</h1>
+        <h1>منصة النورانية للأطفال</h1>
         <p>
-          منصة ألعاب تعليمية تفاعلية للأطفال لتعليم القاعدة النورانية، بأسلوب
-          ممتع من خلال ألعاب التطابق والترتيب وتكوين الحروف وغيرها.
+          منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة
+          بخطوة، بأسلوب ممتع من خلال ألعاب التطابق والترتيب وتكوين الحروف
+          واختبارات سريعة بالصوت وغيرها.
         </p>
         <nav aria-label="أقسام الدروس">
           <ul>
