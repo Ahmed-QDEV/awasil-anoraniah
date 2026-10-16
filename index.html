@@ -45,8 +45,22 @@
          registration automatically at build time — nothing else needed
          here for that. apple-touch-icon is added manually since iOS
          Safari's "Add to Home Screen" doesn't read the manifest icons. -->
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="icon" href="/icon-192.png" />
+    <!-- v1.0.1 (share-sheet icon fix): the OS share sheet (Web Share API)
+         has NO icon field in its payload — it shows whatever icon the
+         browser resolved for this page from <link rel="icon"> / the web
+         manifest. The old tags had no type/sizes hints, only one file, and
+         no 180x180 iOS icon, so some platforms found nothing usable. Now:
+         a classic favicon.ico, explicit PNG sizes, a dedicated 180x180
+         apple-touch-icon, and absolute (root-relative) paths. -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="النورانية" />
+    <meta name="application-name" content="النورانية" />
     <!-- Amiri: a traditional Quranic-style Arabic typeface, chosen as the
          app's default (see tailwind.config.js `font-amiri`, applied as
          the default body font below) specifically because its mark-

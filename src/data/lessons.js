@@ -170,7 +170,7 @@ const rawLessons = [
     gameType: 'FindMatch',
     data: [
       {
-        prompt: { type: 'audio', content: '/media/l2_yathnoon.mp3' },
+        prompt: { type: 'audio', content: '/media/l2_yathnoon.opus' },
         answer: { content: 'يثن' },
         wrongOptions: [{ content: 'بثن' }, { content: 'يسن' }, { content: 'يثم' }],
       },
@@ -185,12 +185,12 @@ const rawLessons = [
         wrongOptions: [{ content: 'نكر' }, { content: 'نقز' }, { content: 'مقر' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l2_ta_fa_dhal.mp3' },
-        answer: { content: 'تفذ' },
+        prompt: { type: 'audio', content: '/media/l2_ta_ghin_thal.opus' },
+        answer: { content: 'تغذ' },
         wrongOptions: [{ content: 'ثفذ' }, { content: 'تفد' }, { content: 'تقذ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l2_tha_ta.mp3' },
+        prompt: { type: 'audio', content: '/media/l2_tha_ta.opus' },
         answer: { content: 'ثط' },
         wrongOptions: [{ content: 'سط' }, { content: 'ثض' }, { content: 'تط' }],
       },
@@ -225,17 +225,17 @@ const rawLessons = [
         wrongOptions: [{ content: 'طه' }, { content: 'يسٓ' }, { content: 'كٓهيعٓصٓ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l3_alif_lam_mim_ra.opus' },
+        prompt: { type: 'audio', content: '/media/l3_alif_lam_mim.opus' },
         answer: { content: 'ٓالٓم' },
         wrongOptions: [{ content: 'الٓمٓر' }, { content: 'الٓمٓصٓ' }, { content: 'طسٓمٓ' }],
       },
       {
         prompt: { type: 'audio', content: '/media/l3_ha_mim.opus' },
-        answer: { content: 'ٓحم' },
+        answer: { content: 'حمٓ' },
         wrongOptions: [{ content: 'عٓسٓقٓ' }, { content: 'يسٓ' }, { content: 'صٓ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l3_qaf_fatha.opus' },
+        prompt: { type: 'audio', content: '/media/l3_qaf.opus' },
         answer: { content: 'ٓق' },
         wrongOptions: [{ content: 'ٓن' }, { content: 'صٓ' }, { content: 'طه' }],
       },
@@ -245,20 +245,6 @@ const rawLessons = [
         wrongOptions: [{ content: 'ٓالٓم' }, { content: 'الٓمٓر' }, { content: 'كٓهيعٓصٓ' }],
       },
     ],
-  },
-  {
-    id: 'l3b-muqattaa-puzzle-1',
-    lessonName: 'لغز الحروف المقطعة ١',
-    category: 'الحروف المقطعة',
-    gameType: 'Puzzle',
-    data: { imageUrl: '/media/l3b_puzzle_kaf_ha_ya_ain_sad.png' },
-  },
-  {
-    id: 'l3b-muqattaa-puzzle-2',
-    lessonName: 'لغز الحروف المقطعة ٢',
-    category: 'الحروف المقطعة',
-    gameType: 'Puzzle',
-    data: { imageUrl: '/media/l3b_puzzle_ain_seen_qaf.png' },
   },
 
   // ═════════════════════════════════════════════════════════════════════════════
@@ -385,11 +371,6 @@ const rawLessons = [
     gameType: 'QuickTest',
     data: [
       {
-        prompt: { type: 'audio', content: '/media/l4_qt_ba_fatha.opus' },
-        answer: { content: 'بَ' },
-        wrongOptions: [{ content: 'بُ' }, { content: 'بِ' }, { content: 'تَ' }],
-      },
-      {
         prompt: { type: 'audio', content: '/media/l4_qt_seen_kasra.opus' },
         answer: { content: 'سِ' },
         wrongOptions: [{ content: 'سَ' }, { content: 'سُ' }, { content: 'شِ' }],
@@ -400,12 +381,12 @@ const rawLessons = [
         wrongOptions: [{ content: 'حَ' }, { content: 'حِ' }, { content: 'خُ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l4_qt_dal_fatha.mp3' },
+        prompt: { type: 'audio', content: '/media/l4_qt_dal_fatha.opus' },
         answer: { content: 'دَ' },
         wrongOptions: [{ content: 'دُ' }, { content: 'دِ' }, { content: 'ذَ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l4_qt_noon_damma.mp3' },
+        prompt: { type: 'audio', content: '/media/l4_qt_noon_damma.opus' },
         answer: { content: 'نُ' },
         wrongOptions: [{ content: 'نَ' }, { content: 'نِ' }, { content: 'مُ' }],
       },
@@ -439,7 +420,10 @@ const rawLessons = [
     lessonName: 'ترتيب:أحرف كلمات منونة من القرآن 1',
     category: 'الحروف المنونة',
     gameType: 'Anagram',
-    data: [{ blocks: ['عَ', 'لَ', 'قٍ'], image: '/media/image/11.jpg' }, { blocks: ['قَ', 'سَ', 'مٌ'], image: '/media/image/12.jpg' }, { blocks: ['لُ', 'بَ', 'دً', 'ا'], image: '/media/image/13.jpg' }, { blocks: ['شُ', 'عَ', 'بٍ'], image: '/media/image/14.jpg' }],
+    data: [{ blocks: ['عَ', 'لَ', 'قٍ'], image: '/media/image/11.jpg' }, 
+    { blocks: ['قَ', 'سَ', 'م ٌ ٌ'], image: '/media/image/12.jpg' }, 
+    { blocks: ['لُ', 'بَ', 'دًا'], image: '/media/image/13.jpg' }, 
+    { blocks: ['شُ', 'عَ', 'بٍ'], image: '/media/image/14.jpg' }],
   },
   {
     id: 'l5c-munawwana-fara-1',
@@ -502,7 +486,10 @@ const rawLessons = [
     lessonName: 'ترتيب:أحرف كلمات منونة من القرآن 2',
     category: 'الحروف المنونة',
     gameType: 'Anagram',
-    data: [{ blocks: ['طَ', 'بَ', 'قً', 'ا'], image: '/media/image/15.jpg' }, { blocks: ['كُ', 'فُ', 'وً', 'ا'], image: '/media/image/16.jpg' }, { blocks: ['كَ', 'ذِ', 'بً', 'ا'], image: '/media/image/17.jpg' }, { blocks: ['غَ', 'بَ', 'رَ', 'ةٌ'], image: '/media/image/18.jpg' }],
+    data: [{ blocks: ['طَ', 'بَ', 'قًا'], image: '/media/image/15.jpg' }, 
+    { blocks: ['كُ', 'فُ', 'وًا'], image: '/media/image/16.jpg' }, 
+    { blocks: ['كَ', 'ذِ', 'بًا'], image: '/media/image/17.jpg' }, 
+    { blocks: ['غَ', 'بَ', 'رَ', 'ة ٌ ٌ'], image: '/media/image/18.jpg' }],
   },
   {
     id: 'l5c-munawwana-fara-2',
@@ -589,11 +576,6 @@ const rawLessons = [
         wrongOptions: [{ content: 'ضًا' }, { content: 'ضٍ' }, { content: 'طٌ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l5_qt_waw_kasratain.mp3' },
-        answer: { content: 'وٍ' },
-        wrongOptions: [{ content: 'وٌ' }, { content: 'وًا' }, { content: 'يٍ' }],
-      },
-      {
         prompt: { type: 'audio', content: '/media/l5_qt_sheen_dammatain.opus' },
         answer: { content: 'شٌ' },
         wrongOptions: [{ content: 'شًا' }, { content: 'شٍ' }, { content: 'سٌ' }],
@@ -628,7 +610,9 @@ const rawLessons = [
     lessonName: 'تحليل كلمات قرآنية تحتوي حروفاً صغيرة 1',
     category: 'الحروف الصغيرة',
     gameType: 'Anagram',
-    data: [{ blocks: ['نَٰ', 'زِ', 'عَٰ', 'تِ'], image: '/media/image/19.jpg' }, { blocks: ['وَٰ', 'حِ', 'دَ', 'ةٌ'], image: '/media/image/20.jpg' }, { blocks: ['فَ', 'جَ', 'عَ', 'لَ', 'هُ', 'ۥ'], image: '/media/image/21.jpg' }],
+    data: [{ blocks: ['نَٰ', 'زِ', 'عَٰ', 'تِ'], image: '/media/image/19.jpg' }, 
+    { blocks: ['وَٰ', 'حِ', 'دَ', 'ة ٌ ٌ'], image: '/media/image/20.jpg' }, 
+    { blocks: ['فَ', 'جَ', 'عَ', 'لَ', 'هُۥ'], image: '/media/image/21.jpg' }],
   },
   {
     id: 'l6d-sagheera-takween',
@@ -663,7 +647,9 @@ const rawLessons = [
     lessonName: 'تحليل كلمات قرآنية تحتوي حروفاً صغيرة 2',
     category: 'الحروف الصغيرة',
     gameType: 'Anagram',
-    data: [{ blocks: ['كَٰ', 'ذِ', 'بَ', 'ةٍ'], image: '/media/image/22.jpg' }, { blocks: ['رَ', 'سَٰ', 'لَٰ', 'تِ', 'هِ', 'ۦ'], image: '/media/image/23.jpg' }, { blocks: ['سَ', 'نَ', 'سِ', 'مُ', 'هُ', 'ۥ'], image: '/media/image/24.jpg' }],
+    data: [{ blocks: ['كَٰ', 'ذِ', 'بَ', 'ةٍ'], image: '/media/image/22.jpg' }, 
+    { blocks: ['رِ', 'سَٰ', 'لَٰ', 'تِ', 'هِۦ'], image: '/media/image/23.jpg' }, 
+    { blocks: ['سَ', 'نَ', 'سِ', 'مُ', 'هُۥ'], image: '/media/image/24.jpg' }],
   },
   {
     id: 'l6a-sagheera-match-3',
@@ -699,11 +685,6 @@ const rawLessons = [
         prompt: { type: 'audio', content: '/media/l6_qt_ain_fatha_alif_small.opus' },
         answer: { content: 'عَٰ' },
         wrongOptions: [{ content: 'عَ' }, { content: 'غَٰ' }, { content: 'عُۥ' }],
-      },
-      {
-        prompt: { type: 'audio', content: '/media/l6_qt_ya_fatha_alif_small.mp3' },
-        answer: { content: 'يَٰ' },
-        wrongOptions: [{ content: 'يَ' }, { content: 'بَٰ' }, { content: 'يِۦ' }],
       },
       {
         prompt: { type: 'audio', content: '/media/l6_qt_waw_kasra_yaa_small.opus' },
@@ -770,12 +751,12 @@ const rawLessons = [
     category: 'الحروف المدية',
     gameType: 'Anagram',
     data: [
-      { blocks: ['هَا', 'وِ', 'يَ', 'ةٍ'], image: '/media/image/25.jpg' },
-      { blocks: ['قَا', 'سِ', 'طًا'] },
+      { blocks: ['هَا', 'وِ', 'يَ', 'ة ٌ ٌ'], image: '/media/image/25.jpg' },
+      { blocks: ['غَا', 'سِ', 'قٍ'], image: '/media/image/26.jpg' },
       { blocks: ['رَا', 'ضِ', 'يَ', 'ةً'], image: '/media/image/27.jpg' },
       { blocks: ['أَ', 'عُو', 'ذُ'], image: '/media/image/28.jpg' },
       { blocks: ['رَ', 'ضُوا'], image: '/media/image/29.jpg' },
-      { blocks: ['سُ', 'بَا', 'ةٍ'], image: '/media/image/30.jpg' },
+      { blocks: ['سُ', 'بَا', 'تًا'], image: '/media/image/30.jpg' },
     ],
   },
   {
@@ -903,11 +884,11 @@ const rawLessons = [
     gameType: 'Anagram',
     data: [
       { blocks: ['كَيْ', 'دًا'], image: '/media/image/38.jpg' },
-      { blocks: ['وَيْ', 'لٌ'], image: '/media/image/39.jpg' },
+      { blocks: ['وَيْ', 'ل ٌ ٌ'], image: '/media/image/39.jpg' },
       { blocks: ['كَيْ', 'فَ'], image: '/media/image/40.jpg' },
       { blocks: ['لَيْ', 'سَ'], image: '/media/image/41.jpg' },
       { blocks: ['سَوْ', 'طَ'], image: '/media/image/42.jpg' },
-      { blocks: ['قَوْ', 'لٌ'], image: '/media/image/43.jpg' },
+      { blocks: ['قَوْ', 'ل ٌ ٌ'], image: '/media/image/43.jpg' },
       { blocks: ['خَوْ', 'فٍ'], image: '/media/image/44.jpg' },
     ],
   },
@@ -1009,7 +990,7 @@ const rawLessons = [
       { blocks: ['يَوْ', 'مٍ'], image: '/media/image/52.jpg' },
       { blocks: ['لَوْ', 'حٍ'], image: '/media/image/53.jpg' },
       { blocks: ['سَوْ', 'فَ'], image: '/media/image/54.jpg' },
-      { blocks: ['طَ', 'غَوْ'], image: '/media/image/55.jpg' },
+      { blocks: ['طَ', 'غَوْا'], image: '/media/image/55.jpg' },
     ],
   },
   {
@@ -1101,11 +1082,11 @@ const rawLessons = [
     category: 'الحروف الساكنة',
     gameType: 'Anagram',
     data: [
-      { blocks: ['شَ', 'هْ', 'رٍ'], image: '/media/image/56.jpg' },
-      { blocks: ['بَ', 'طْ', 'شٍ'], image: '/media/image/57.jpg' },
-      { blocks: ['أَ', 'شْ', 'تَ', 'ا', 'تً', 'ا'], image: '/media/image/58.jpg' },
-      { blocks: ['فَ', 'صْ', 'لٍ'], image: '/media/image/59.jpg' },
-      { blocks: ['نَ', 'عْ', 'بُ', 'دُ'], image: '/media/image/60.jpg' },
+      { blocks: ['شَهْـ', 'رٍ'], image: '/media/image/56.jpg' },
+      { blocks: ['بَ', 'طْ', 'شَ'], image: '/media/image/57.jpg' },
+      { blocks: ['أَشْ', 'تَا', 'تًا'], image: '/media/image/58.jpg' },
+      { blocks: ['فَ', 'صْ', 'لٌ'], image: '/media/image/59.jpg' },
+      { blocks: ['نَعْ', 'بُ', 'دُ'], image: '/media/image/60.jpg' },
     ],
   },
   {

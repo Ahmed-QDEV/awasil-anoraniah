@@ -51,9 +51,8 @@ export default function GameCard({ card, isFlipped, isMatched, celebrating, isWr
   }, [card.content])
 
   // Play the card's audio the moment it becomes flipped. playGuarded()
-  // (audioManager.js) makes this Master-Sound-aware: a silent no-op while
-  // muted, and still safely swallows an autoplay-blocked rejection the
-  // same as the old direct .play().catch() did.
+  // (audioManager.js) tracks the element (so backgrounding the app silences
+  // it) and safely swallows an autoplay-blocked rejection.
   useEffect(() => {
     if (isFlipped && card.type === 'audio' && audioRef.current) {
       audioRef.current.currentTime = 0

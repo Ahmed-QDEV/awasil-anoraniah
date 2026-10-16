@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Home, Menu } from 'lucide-react'
+import { ArrowRight, Menu } from 'lucide-react'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 
 // Layout note: the header deliberately hardcodes its OWN `dir="ltr"`
@@ -8,7 +8,7 @@ import { useTranslation } from '../i18n/I18nContext.jsx'
 // pins the hamburger/menu trigger to the physical right side of the
 // screen UNCONDITIONALLY: under a plain flex row, the LAST JSX child
 // renders at the physical right end under `dir="ltr"`, so putting the
-// hamburger+home cluster last (and the mute cluster first)
+// hamburger+back cluster last (and the mute cluster first)
 // guarantees it always lands on the physical right — in Arabic, English,
 // French, German, and Turkish alike — rather than following whichever
 // direction the currently-selected UI language happens to use. A
@@ -16,7 +16,7 @@ import { useTranslation } from '../i18n/I18nContext.jsx'
 // hamburger cluster only stayed physically right while the UI language
 // was Arabic, and jumped to the physical LEFT the moment the player
 // switched to English/French/German/Turkish) — this is the fix for that.
-// Individual text runs (t('home'), the title, etc.) still render exactly
+// Individual text runs (t('back'), the title, etc.) still render exactly
 // per their own language regardless of this fixed outer `dir`, since a
 // single text node's internal character order isn't affected by its
 // container's direction — only the LEFT/RIGHT PLACEMENT of separate
@@ -24,18 +24,18 @@ import { useTranslation } from '../i18n/I18nContext.jsx'
 //
 // `minimal`: used by GameContainer while a lesson is being played — hides
 // the hamburger, dark-mode toggle, and the decorative star icon so the
-// game screen stays distraction-free. Home + Share (via `right`) still
+// game screen stays distraction-free. Back + Share (via `right`) still
 // show, since those are needed mid-game.
 // `minimal`: used by GameContainer while a lesson is being played — hides
 // the hamburger and the decorative star icon so the game screen stays
-// distraction-free. Home + Share (via `right`) still show, since those
+// distraction-free. Back + Share (via `right`) still show, since those
 // are needed mid-game.
 //
 // The dark/light toggle used to live here, but now lives in Sidebar.jsx's
 // "المظهر" (Appearance) section instead — grouped with the rest of the
 // visual-preference controls (theme, animated background, font size)
 // rather than sitting alone in the header.
-export default function Header({ title, onHome, onOpenMenu, right, minimal = false }) {
+export default function Header({ title, onBack, onOpenMenu, right, minimal = false }) {
   const { t } = useTranslation()
 
   return (
@@ -60,19 +60,22 @@ export default function Header({ title, onHome, onOpenMenu, right, minimal = fal
         <span className="truncate">{title}</span>
       </h1>
 
-      {/* Hamburger + home cluster — physical RIGHT, always (see the big
+      {/* Hamburger + back cluster — physical RIGHT, always (see the big
           comment above the component). */}
       <div className="flex items-center gap-2 shrink-0">
-        {onHome && (
+        {onBack && (
           <motion.button
             whileTap={{ scale: 0.9 }}
-            onClick={onHome}
+            onClick={onBack}
+            aria-label={t('back')}
             // Explicit dark: override — text-candy-purple alone wasn't
             // reliably visible against the dark background.
             className="flex items-center gap-2 text-candy-purple dark:text-purple-300 font-extrabold text-lg sm:text-xl"
           >
-            <Home className="w-6 h-6" />
-            <span className="hidden sm:inline">{t('home')}</span>
+            {/* v1.0.1: strict "up one level" Back (game → its lesson list) —
+                replaces the old Home button. */}
+            <ArrowRight className="w-6 h-6" />
+            <span className="hidden sm:inline">{t('back')}</span>
           </motion.button>
         )}
         {!minimal && onOpenMenu && (

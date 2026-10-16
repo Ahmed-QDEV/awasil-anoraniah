@@ -10,8 +10,9 @@ import { resolveAudioSrc } from '../utils/media.js'
 // the light/dark appearance mode (see data/backgroundSounds.js). Exactly
 // three choices, each rendered from its own translation key: "بدون"
 // (off, the default — nothing plays), "صوت الصباح" (Morning Sound), and
-// "صوت الليل" (Night Sound). Tapping a track starts it immediately (and
-// unmutes the app if it was muted — see audioManager.setBgmChoice). A
+// "صوت الليل" (Night Sound). Tapping a track starts it immediately. This
+// is the app's ONLY audio setting (the Master Sound switch was removed in
+// v1.0.1). A
 // track whose file can't be found is disabled and says so, instead of
 // silently doing nothing.
 export default function BackgroundMusicPicker() {
@@ -36,8 +37,6 @@ export default function BackgroundMusicPicker() {
 
   function pick(id) {
     if (id !== 'off') {
-      // Set first, click-sound after: the click is a no-op while muted, and
-      // choosing a track unmutes — so this order lets it be heard.
       setBgmChoice(id)
       playClick()
     } else {

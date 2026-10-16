@@ -4,6 +4,7 @@ import { BookOpen, Play, Check, ChevronLeft, ArrowRight } from 'lucide-react'
 import Header from '../components/Header.jsx'
 import CategoryHeading from '../components/CategoryHeading.jsx'
 import CategoryProgress from '../components/CategoryProgress.jsx'
+import CategoryPattern from '../components/CategoryPattern.jsx'
 import { GAME_TYPES, getLessonSummary } from '../utils/gameTypes.js'
 import { CATEGORIES } from '../utils/categories.js'
 import { groupLessonsByCategory, getNextNonEmptyCategory } from '../utils/lessonOrdering.js'
@@ -111,14 +112,20 @@ function CategoryCard({ category, index, completedCount, total, gameTypesInCateg
       whileTap={TAP_BOUNCE}
       onClick={() => onSelect(category)}
       style={{ backgroundImage: categoryGradient(category, index), backgroundSize: '200% 200%' }}
-      className={`relative text-right rounded-3xl p-5 sm:p-6 shadow-lg text-white flex flex-col gap-3 sm:gap-4 animate-gradient-move ${
-        // A finished category gets a thick, glowing white ring on top of
-        // its own gradient — "distinct and prominent" per spec, and
-        // white reads as a clear "done!" signal against any of the vivid
-        // per-category hues rather than blending into just one of them.
-        isComplete ? 'ring-4 ring-white shadow-[0_0_22px_rgba(255,255,255,0.85)]' : ''
+      className={`relative isolate text-right rounded-3xl p-5 sm:p-6 shadow-lg text-white flex flex-col gap-3 sm:gap-4 animate-gradient-move ${
+        // v1.0.1: a finished category no longer gets one shared white
+        // ring — each of the 10 categories has its OWN completion shape
+        // (card border-radius pattern, `cat-shape-N`) plus its own frame
+        // layer (`cat-frame-N`, rendered below). See index.css.
+        isComplete ? `cat-shape-${index + 1}` : ''
       }`}
     >
+      {/* Animated, category-themed character grid (faded, behind content). */}
+      <CategoryPattern category={category} index={index} />
+
+      {/* Unique per-category completion frame. */}
+      {isComplete && <span aria-hidden="true" className={`cat-frame cat-frame-${index + 1}`} />}
+
       {/* Header row: the big category number on one side, the game-type
           dots on the other. No click/navigation arrow any more — the
           whole card is already visibly tappable (shadow + hover/tap
@@ -239,7 +246,7 @@ export default function LessonList({
               className="mb-5 inline-flex items-center gap-2 font-bold text-gray-500 dark:text-gray-400 hover:text-candy-purple dark:hover:text-purple-300 transition-colors"
             >
               <ArrowRight className="w-5 h-5" />
-              {t('backToCategories')}
+              {t('back')}
             </motion.button>
 
             <div className="flex items-center justify-between gap-3 mb-4">

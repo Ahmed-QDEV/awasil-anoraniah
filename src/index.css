@@ -244,3 +244,286 @@ body {
   background: #d1d5db;
   border-radius: 999px;
 }
+
+/* =====================================================================
+   v1.0.1 — Category card animated pattern (components/CategoryPattern.jsx)
+   ===================================================================== */
+/* One element, one tile larger than the card on each axis, repeating the
+   pre-drawn character tile. Moving it by exactly one tile (the
+   --tile-w/--tile-h custom props set inline) lands on an identical image,
+   so the infinite diagonal loop is seamless. Only `transform` animates →
+   GPU-composited, the tile is rasterized once. */
+.cat-pattern-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + var(--tile-w));
+  height: calc(100% + var(--tile-h));
+  opacity: 0.2;
+  animation: cat-pattern-drift 48s linear infinite;
+  will-change: transform;
+}
+@keyframes cat-pattern-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(var(--tile-w) * -1), calc(var(--tile-h) * -1), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-pattern-layer {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   v1.0.1 — Distinct COMPLETION frames: one unique shape + frame style
+   per category (see CategoryCard in pages/LessonList.jsx). Applied only
+   once every lesson in the category is complete.
+     .cat-shape-N  — changes the card's own border-radius pattern
+     .cat-frame-N  — an outer decorative frame layer (absolute, sits just
+                     outside the card, inherits its radius)
+   Numbering follows the order in utils/categories.js.
+   ===================================================================== */
+[class*='cat-shape-'] {
+  transition: border-radius 0.6s ease;
+}
+.cat-shape-1 { border-radius: 1.5rem; }
+.cat-shape-2 { border-radius: 2.25rem 0.4rem 2.25rem 0.4rem; }
+.cat-shape-3 { border-radius: 0.4rem; }
+.cat-shape-4 { border-radius: 3rem; }
+.cat-shape-5 { border-radius: 1.75rem; }
+.cat-shape-6 { border-radius: 0.4rem 2.25rem 0.4rem 2.25rem; }
+.cat-shape-7 { border-radius: 2.75rem 2.75rem 0.5rem 0.5rem; }
+.cat-shape-8 { border-radius: 0.5rem 0.5rem 2.75rem 2.75rem; }
+.cat-shape-9 { border-radius: 2.5rem 0.5rem 0.5rem 2.5rem; }
+.cat-shape-10 { border-radius: 0.5rem 2.5rem 2.5rem 0.5rem; }
+
+.cat-frame {
+  position: absolute;
+  inset: -7px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: cat-frame-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes cat-frame-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes cat-glow-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+}
+@keyframes cat-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.45; transform: scale(0.7) rotate(25deg); }
+}
+@keyframes cat-flicker {
+  0%, 100% { box-shadow: 0 0 10px 2px #fdba74, 0 0 22px 6px #fb923c, 0 0 38px 10px rgba(239, 68, 68, 0.5); }
+  50% { box-shadow: 0 0 14px 4px #fed7aa, 0 0 30px 9px #f97316, 0 0 50px 14px rgba(239, 68, 68, 0.65); }
+}
+@keyframes cat-hue {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(360deg); }
+}
+
+/* 1 · المفردة — golden double ring */
+.cat-frame-1 {
+  border: 3px solid #facc15;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.9), 0 0 24px 6px rgba(250, 204, 21, 0.65);
+  animation: cat-frame-in 0.5s both, cat-glow-pulse 2.4s ease-in-out 0.5s infinite;
+}
+/* 2 · المركبة — dashed "stitched" leaf frame */
+.cat-frame-2 {
+  border: 3px dashed #ffffff;
+  box-shadow: 0 0 18px 4px rgba(34, 211, 238, 0.8), inset 0 0 14px rgba(255, 255, 255, 0.35);
+  animation: cat-frame-in 0.5s both, cat-glow-pulse 3s ease-in-out 0.5s infinite;
+}
+/* 3 · المقطعة — gold double line with diamond corner ornaments */
+.cat-frame-3 {
+  border: 5px double #fcd34d;
+  box-shadow: 0 0 16px 3px rgba(252, 211, 77, 0.6);
+}
+.cat-frame-3::before,
+.cat-frame-3::after {
+  content: '';
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  background: #fcd34d;
+  border: 2px solid #fff;
+  transform: rotate(45deg);
+}
+.cat-frame-3::before { top: -10px; right: -10px; }
+.cat-frame-3::after { bottom: -10px; left: -10px; }
+/* 4 · المتحركة — dotted pearl ring with a blue neon aura */
+.cat-frame-4 {
+  border: 5px dotted #ffffff;
+  box-shadow: 0 0 20px 5px rgba(96, 165, 250, 0.85);
+  animation: cat-frame-in 0.5s both, cat-glow-pulse 2.8s ease-in-out 0.5s infinite;
+}
+/* 5 · المنونة — animated rainbow ring (gradient border via mask) */
+.cat-frame-5 {
+  padding: 4px;
+  background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #06b6d4, #8b5cf6, #f43f5e);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: cat-frame-in 0.5s both, cat-hue 5s linear 0.5s infinite;
+}
+/* 6 · الصغيرة — frosted "bubble" band with an inner glow */
+.cat-frame-6 {
+  border: 7px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 22px rgba(255, 255, 255, 0.85), 0 0 22px 4px rgba(94, 234, 212, 0.85);
+}
+/* 7 · المدية — double outline (outer ring offset from the inner one) */
+.cat-frame-7 {
+  border: 3px solid #ffffff;
+  outline: 3px solid #fda4af;
+  outline-offset: 4px;
+  box-shadow: 0 0 26px 6px rgba(244, 63, 94, 0.6);
+}
+/* 8 · حرفا اللين — starry yellow frame with twinkling corner stars */
+.cat-frame-8 {
+  border: 4px solid #fef08a;
+  box-shadow: 0 0 18px 4px rgba(250, 204, 21, 0.6), inset 0 0 12px rgba(254, 240, 138, 0.4);
+}
+.cat-frame-8::before,
+.cat-frame-8::after {
+  content: '★';
+  position: absolute;
+  color: #fde047;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 0 8px #fff, 0 0 14px #facc15;
+  animation: cat-twinkle 1.8s ease-in-out infinite;
+}
+.cat-frame-8::before { top: -13px; left: 14px; }
+.cat-frame-8::after { bottom: -13px; right: 14px; animation-delay: 0.9s; }
+/* 9 · الساكنة — flickering "ember" glow */
+.cat-frame-9 {
+  border: 4px solid #fff7ed;
+  animation: cat-frame-in 0.5s both, cat-flicker 1.5s ease-in-out 0.5s infinite;
+}
+/* 10 · المشددة — royal: thick gold band, lilac outer ring, crown jewel */
+.cat-frame-10 {
+  border: 5px solid #fde68a;
+  outline: 3px solid #e9d5ff;
+  outline-offset: 3px;
+  box-shadow: 0 0 26px 6px rgba(168, 85, 247, 0.65);
+}
+.cat-frame-10::before {
+  content: '✦';
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #fde68a;
+  color: #7e22ce;
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: 0 0 12px 2px rgba(253, 230, 138, 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-frame,
+  .cat-frame-8::before,
+  .cat-frame-8::after {
+    animation: none !important;
+  }
+}
+
+/* =====================================================================
+   v1.0.1 — Game atmosphere: soft light from the bottom edge + slow dust
+   (components/GameAtmosphere.jsx, rendered only on a lesson/game screen)
+   ===================================================================== */
+.game-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 15; /* above the game board, below the sticky header (z-20) and modals */
+  overflow: hidden;
+  pointer-events: none;
+}
+.game-light,
+.game-light-core {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  bottom: 0;
+  will-change: opacity;
+}
+.game-light {
+  height: 60vh;
+  background: radial-gradient(
+    ellipse 62% 70% at 50% 100%,
+    rgba(255, 214, 102, 0.34) 0%,
+    rgba(255, 214, 102, 0.14) 42%,
+    rgba(255, 214, 102, 0) 75%
+  );
+  animation: game-light-breathe 8s ease-in-out infinite;
+}
+.game-light-core {
+  height: 22vh;
+  background: radial-gradient(
+    ellipse 40% 100% at 50% 100%,
+    rgba(255, 244, 196, 0.55) 0%,
+    rgba(255, 244, 196, 0.18) 55%,
+    rgba(255, 244, 196, 0) 100%
+  );
+  animation: game-light-breathe 8s ease-in-out -3s infinite;
+}
+.dark .game-light {
+  background: radial-gradient(
+    ellipse 62% 70% at 50% 100%,
+    rgba(253, 224, 140, 0.3) 0%,
+    rgba(253, 224, 140, 0.12) 42%,
+    rgba(253, 224, 140, 0) 75%
+  );
+  mix-blend-mode: screen;
+}
+.dark .game-light-core {
+  mix-blend-mode: screen;
+}
+@keyframes game-light-breathe {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.game-dust {
+  position: absolute;
+  bottom: var(--y);
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: radial-gradient(circle, #f2b632 0%, rgba(242, 182, 50, 0) 72%);
+  opacity: 0;
+  animation: game-dust-float var(--d) ease-in-out var(--delay) infinite;
+  will-change: transform, opacity;
+}
+.dark .game-dust {
+  background: radial-gradient(circle, #fff6d2 0%, rgba(255, 246, 210, 0) 72%);
+}
+@keyframes game-dust-float {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  15% { opacity: var(--o); }
+  50% { transform: translate3d(var(--dx), calc(var(--rise) * -0.5), 0); opacity: calc(var(--o) * 0.55); }
+  85% { opacity: var(--o); }
+  100% { transform: translate3d(calc(var(--dx) * -0.7), calc(var(--rise) * -1), 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-light,
+  .game-light-core {
+    animation: none;
+  }
+  .game-dust {
+    animation: none;
+    opacity: calc(var(--o) * 0.6);
+  }
+}

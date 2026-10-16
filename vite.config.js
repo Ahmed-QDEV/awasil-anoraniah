@@ -37,14 +37,28 @@ export default defineConfig({
       // 'autoUpdate' means a new deploy replaces the cached service worker
       // silently on next load — no "update available" prompt to build.
       registerType: 'autoUpdate',
-      includeAssets: ['icon.png', 'brand.jpg'],
+      includeAssets: [
+        'icon.png',
+        'brand.jpg',
+        'favicon.ico',
+        'favicon-32.png',
+        'favicon-48.png',
+        'apple-touch-icon.png',
+        'icon-maskable-192.png',
+        'icon-maskable-512.png',
+      ],
       manifest: {
+        // v1.0.1: explicit, stable identity + scope. Share sheets / install
+        // UIs resolve the app's name and icon from this manifest, so it must
+        // be unambiguous.
+        id: '/',
+        scope: '/',
         name: 'منصة النورانية للأطفال',
         short_name: 'النورانية',
         description: 'منصة ألعاب تعليمية تفاعلية للأطفال لتعلّم القاعدة النورانية خطوة بخطوة، من خلال ألعاب تعليمية ممتعة.',
         lang: 'ar',
         dir: 'rtl',
-        start_url: '.',
+        start_url: '/',
         display: 'standalone',
         background_color: '#ffffff',
         theme_color: '#9b5de5',
@@ -52,9 +66,19 @@ export default defineConfig({
         // from the image provided for this app's icon. 'any maskable'
         // lets Android crop it into a circle/squircle safely since the
         // source image already has generous padding around the subject.
+        // v1.0.1 (share-sheet icon fix): the old manifest declared ONE file
+        // per size with `purpose: 'any maskable'`, which Chrome's
+        // Lighthouse/installability checks recommend against and which some
+        // OS share sheets / launchers resolve inconsistently (a full-bleed
+        // image cropped by the mask, or no icon at all). Now each size is
+        // declared twice with a single purpose each: a normal 'any' icon
+        // and a dedicated 'maskable' icon with the safe-zone padding
+        // already baked in (public/icon-maskable-*.png).
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

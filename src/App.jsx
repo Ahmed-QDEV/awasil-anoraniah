@@ -7,7 +7,7 @@ import { useInstallPrompt } from './hooks/useInstallPrompt.js'
 import { useEdgeSwipeOpen } from './hooks/useEdgeSwipeOpen.js'
 import { useTranslation } from './i18n/I18nContext.jsx'
 import { updateDocumentMeta } from './utils/documentMeta.js'
-import { unlockAudio, setBgmSuspended, playClick } from './utils/audioManager.js'
+import { unlockAudio, setBgmSuspended, setBgmChoice, hasEverEnabledBgm, playClick } from './utils/audioManager.js'
 import { groupLessonsByCategory, getNextAfterLesson } from './utils/lessonOrdering.js'
 import { useAnimatedBackground } from './hooks/useAnimatedBackground.js'
 import { useFontScale } from './hooks/useFontScale.js'
@@ -17,8 +17,13 @@ import Sidebar from './components/Sidebar.jsx'
 import Toast from './components/Toast.jsx'
 import InstallSuggestion from './components/InstallSuggestion.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
+import GameAtmosphere from './components/GameAtmosphere.jsx'
 
 const INSTALL_SUGGESTION_KEY = 'installSuggestionShown'
+// v1.0.1 — smart sound suggestion: shown at most once, after the player
+// finishes this many lessons without ever having turned nature sounds on.
+const SOUND_SUGGESTION_KEY = 'soundSuggestionShown'
+const SOUND_SUGGESTION_AFTER_LESSONS = 6
 
 // Short share links: the URL carries the lesson's `id` (e.g. "l3-huroof-
 // muqattaa"), not its (often long, Arabic, percent-encoded) display name.
@@ -29,7 +34,7 @@ function getLessonIdFromURL() {
 // The category (section) currently being browsed — Level 2 of the home
 // screen's two-level nav (see LessonList.jsx). Also carried alongside
 // `lesson` on a game URL, so a deep-linked/shared lesson link still knows
-// which category screen to return to on "Home" (see exitGame() below).
+// which category screen "Back" returns to (see goBack() below).
 function getCategoryFromURL() {
   return new URLSearchParams(window.location.search).get('category')
 }
@@ -40,6 +45,9 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [installSuggestionOpen, setInstallSuggestionOpen] = useState(false)
+  // true once the 6th-lesson condition was met but the toast hasn't been
+  // shown yet (it waits until the player is out of a game — see below).
+  const [soundSuggestionPending, setSoundSuggestionPending] = useState(false)
   const theme = useTheme()
   const { t } = useTranslation()
   const { completed, markComplete, isComplete } = useCompletedLessons()
@@ -142,15 +150,127 @@ export default function App() {
     }
   }, [])
 
-  // Support browser back/forward across all three screens (categories,
-  // a category's lessons, and a game).
+  // ───────────────────────────────────────────────────────────────────
+  // STRICT HIERARCHICAL "BACK" (v1.0.1)
+  //
+  // The app has exactly three levels:
+  //     0  categories grid  →  1  a category's lesson list  →  2  a game
+  // "Back" always means "up ONE level" — game → its category's lesson
+  // list, lesson list → categories grid — never "wherever I happened to
+  // come from" (the old browser-history breadcrumb trail, which sent a
+  // player who jumped around via the Win Modal / shared links to
+  // surprising places). This applies identically to the in-app Back
+  // buttons AND to the browser/Android back gesture.
+  //
+  // How the browser's history is kept consistent with that:
+  //   • Below the grid there is nothing to trap: back leaves the app.
+  //   • Whenever the player is deeper than the grid, the history holds
+  //     exactly ONE extra "trap" entry above the base entry
+  //     (history.state = { nrTrap: true }). Moving deeper from the grid
+  //     pushes that entry; moving between deeper levels only REPLACES it
+  //     (so history never grows into a breadcrumb trail).
+  //   • A browser back press pops the trap; handlePopState() below then
+  //     applies "up one level" from the in-memory level (not from
+  //     wherever the history entry used to point) and, if we're still
+  //     deeper than the grid, pushes a fresh trap.
+  //   • In-app Back to the grid calls history.back() to consume the trap
+  //     (skipPopRef tells handlePopState that this pop is ours); other
+  //     in-app Back moves just replace the trap's URL.
+  //   • A deep link / reload that lands on a level > 0 with no trap yet
+  //     gets one installed on mount (base entry rewritten to the grid).
+  const lessonsById = useMemo(() => {
+    const map = new Map()
+    lessons.forEach((lesson) => map.set(lesson.id, lesson))
+    return map
+  }, [])
+
+  const levelRef = useRef(0)
+  levelRef.current = currentLessonId ? 2 : currentCategory ? 1 : 0
+  const lessonIdRef = useRef(currentLessonId)
+  lessonIdRef.current = currentLessonId
+  const categoryRef = useRef(currentCategory)
+  categoryRef.current = currentCategory
+  const skipPopRef = useRef(false)
+
+  function gridUrl() {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('lesson')
+    url.searchParams.delete('category')
+    return url
+  }
+
+  function categoryUrl(category) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('lesson')
+    url.searchParams.set('category', category)
+    return url
+  }
+
+  // Writes `url` as the current history position for a screen at
+  // `nextLevel` (> 0), keeping the "one trap entry" invariant above.
+  function writeDeeperHistory(url, nextLevel) {
+    const state = { nrTrap: true }
+    if (levelRef.current === 0 && nextLevel > 0) window.history.pushState(state, '', url)
+    else window.history.replaceState(state, '', url)
+  }
+
+  // Moves history to the grid: consumes our trap entry when there is one,
+  // otherwise just rewrites the current entry's URL.
+  function writeGridHistory() {
+    if (window.history.state?.nrTrap) {
+      skipPopRef.current = true
+      setTimeout(() => {
+        skipPopRef.current = false
+      }, 600) // safety net — never leave the flag stuck on
+      window.history.back()
+    } else {
+      window.history.replaceState({}, '', gridUrl())
+    }
+  }
+
+  // The category a lesson belongs to — what "up one level" from a game
+  // resolves to, even for a deep-linked lesson URL with no `category`.
+  function parentCategoryOf(lessonId) {
+    return lessonsById.get(lessonId)?.category || categoryRef.current || null
+  }
+
+  // Install the trap for a deep link / reload straight onto a level > 0.
+  useEffect(() => {
+    if (levelRef.current > 0 && !window.history.state?.nrTrap) {
+      const here = window.location.href
+      window.history.replaceState({}, '', gridUrl())
+      window.history.pushState({ nrTrap: true }, '', here)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     function handlePopState() {
-      setCurrentLessonId(getLessonIdFromURL())
-      setCurrentCategory(getCategoryFromURL())
+      if (skipPopRef.current) {
+        skipPopRef.current = false
+        return
+      }
+      const level = levelRef.current
+      if (level === 2) {
+        // Game → its category's lesson list.
+        const parent = parentCategoryOf(lessonIdRef.current)
+        setCurrentLessonId(null)
+        setCurrentCategory(parent)
+        if (parent) window.history.pushState({ nrTrap: true }, '', categoryUrl(parent))
+      } else if (level === 1) {
+        // Lesson list → categories grid (we're already on the base entry).
+        setCurrentCategory(null)
+        setCurrentLessonId(null)
+      } else {
+        // Already at the grid: a foreign navigation (e.g. forward) — just
+        // mirror the URL, as before.
+        setCurrentLessonId(getLessonIdFromURL())
+        setCurrentCategory(getCategoryFromURL())
+      }
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Restore the saved scroll position once we're back on a home-screen
@@ -254,6 +374,45 @@ export default function App() {
     if (!alreadyShown) setInstallSuggestionOpen(true)
   }, [completed.size, canInstall])
 
+  // Smart sound suggestion (v1.0.1): the moment the player's completed-
+  // lesson count REACHES 6 (an increase, not merely "is already ≥ 6" at
+  // load) — and they have never once turned nature sounds on, and it has
+  // never been suggested before — queue a friendly one-time toast
+  // recommending "صوت الصباح". Shown only once they're out of a game, so
+  // it never covers the Win Modal.
+  const prevCompletedCountRef = useRef(completed.size)
+  useEffect(() => {
+    const prev = prevCompletedCountRef.current
+    prevCompletedCountRef.current = completed.size
+    if (completed.size <= prev || completed.size < SOUND_SUGGESTION_AFTER_LESSONS) return
+    if (hasEverEnabledBgm()) return
+    let alreadyShown = false
+    try {
+      alreadyShown = localStorage.getItem(SOUND_SUGGESTION_KEY) === 'true'
+    } catch {
+      /* non-fatal */
+    }
+    if (!alreadyShown) setSoundSuggestionPending(true)
+  }, [completed.size])
+
+  useEffect(() => {
+    if (!soundSuggestionPending || currentLessonId) return
+    setSoundSuggestionPending(false)
+    try {
+      localStorage.setItem(SOUND_SUGGESTION_KEY, 'true')
+    } catch {
+      /* non-fatal */
+    }
+    // Re-check at the moment of showing: they may have turned it on meanwhile.
+    if (hasEverEnabledBgm()) return
+    setToast({
+      type: 'info',
+      message: t('soundSuggestion'),
+      action: { label: t('soundSuggestionAction'), onClick: () => setBgmChoice('morning') },
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soundSuggestionPending, currentLessonId])
+
   function dismissInstallSuggestion() {
     setInstallSuggestionOpen(false)
     try {
@@ -267,12 +426,6 @@ export default function App() {
     await install()
     dismissInstallSuggestion()
   }
-
-  const lessonsById = useMemo(() => {
-    const map = new Map()
-    lessons.forEach((lesson) => map.set(lesson.id, lesson))
-    return map
-  }, [])
 
   // Same per-category grouping/ordering LessonList.jsx displays (see
   // lessonOrdering.js) — needed here so "what's the next lesson/category
@@ -324,14 +477,14 @@ export default function App() {
     // Always carry the lesson's OWN category on the URL (even if it
     // differs from whatever category screen we launched it from, or if
     // we launched it with no category context at all) — this is what
-    // lets exitGame() below return to the right Level-2 screen, and lets
+    // lets goBack() below return to the right Level-2 screen, and lets
     // a shared/deep-linked lesson URL still resolve a category on load.
     const lessonCategory = lessonsById.get(id)?.category || currentCategory || null
     const url = new URL(window.location.href)
     url.searchParams.set('lesson', id)
     if (lessonCategory) url.searchParams.set('category', lessonCategory)
     else url.searchParams.delete('category')
-    window.history.pushState({}, '', url)
+    writeDeeperHistory(url, 2)
     setCurrentLessonId(id)
     setCurrentCategory(lessonCategory)
   }
@@ -346,57 +499,38 @@ export default function App() {
     } catch {
       /* non-fatal */
     }
-    const url = new URL(window.location.href)
-    url.searchParams.set('category', category)
-    url.searchParams.delete('lesson')
-    window.history.pushState({}, '', url)
+    writeDeeperHistory(categoryUrl(category), 1)
     setCurrentCategory(category)
     setCurrentLessonId(null)
   }
 
-  // Level 2 -> Level 1: the explicit "Back to Categories" button. Always
-  // lands on the categories grid regardless of where the category screen
-  // itself was scrolled to — that scroll position is preserved separately
-  // (see savedCategoryScrollRef) for if the player comes back into this
-  // same category later, but "back to categories" itself is a fresh trip
-  // to Level 1, restoring Level 1's OWN last-left scroll position instead.
-  function backToCategories() {
+  // The ONE Back action (v1.0.1), used by both the in-game Back button and
+  // the lesson list's Back button: strictly "up one level".
+  //   game (level 2)         → that lesson's category lesson list
+  //   lesson list (level 1)  → the categories grid
+  // Never consults history order. Each level's own scroll position is
+  // still restored by the scroll effect above.
+  function goBack() {
     playClick()
-    const url = new URL(window.location.href)
-    url.searchParams.delete('category')
-    url.searchParams.delete('lesson')
-    window.history.pushState({}, '', url)
+    if (levelRef.current === 2) {
+      const parent = parentCategoryOf(lessonIdRef.current)
+      if (parent) {
+        writeDeeperHistory(categoryUrl(parent), 1)
+        setCurrentLessonId(null)
+        setCurrentCategory(parent)
+        return
+      }
+    }
+    writeGridHistory()
     setCurrentCategory(null)
     setCurrentLessonId(null)
   }
 
-  // In-game "Home" button: returns to whichever home-screen level the
-  // player actually launched this lesson from — Level 2 (that lesson's
-  // own category, scrolled back to exactly where it was) if it has one,
-  // Level 1 otherwise — rather than always hard-resetting to Level 1.
-  // This is what makes "leave a lesson" and "come back to browsing" feel
-  // like a single continuous list, matching the scroll-restoration
-  // behavior above, instead of bouncing every exit all the way home.
-  function exitGame() {
-    playClick()
-    const url = new URL(window.location.href)
-    url.searchParams.delete('lesson')
-    // `category` deliberately left untouched on the URL — see above.
-    window.history.pushState({}, '', url)
-    setCurrentLessonId(null)
-  }
-
-  // The Home button gets its OWN, stricter navigation: force the URL back
-  // to the literal site root (dropping any query string AND any stray
-  // path) and reset state directly, rather than relatively patching the
-  // current URL. This is deliberately more forceful than the other
-  // navigation helpers above, so it always means exactly the same landing
-  // state (Level 1, top of the categories grid) no matter how the URL got
-  // into a strange shape beforehand — used only for the "lesson not
-  // found" recovery screen, where a full reset is the safest bet.
+  // Hard reset to the categories grid — used only by the "lesson not
+  // found" recovery screen.
   function goHome() {
     playClick()
-    window.history.pushState({}, '', '/')
+    writeGridHistory()
     setCurrentCategory(null)
     setCurrentLessonId(null)
   }
@@ -433,7 +567,7 @@ export default function App() {
       content = (
         <GameContainer
           lesson={lesson}
-          onHome={exitGame}
+          onBack={goBack}
           onLessonComplete={markComplete}
           nextLabel={nextLabel}
           onNext={goToNextAfterCurrent}
@@ -447,7 +581,7 @@ export default function App() {
         view={currentCategory ? 'category' : 'categories'}
         activeCategory={currentCategory}
         onSelectCategory={navigateToCategory}
-        onBackToCategories={backToCategories}
+        onBackToCategories={goBack}
         onSelectLesson={navigateToLesson}
         chromeProps={chromeProps}
         isLessonComplete={isComplete}
@@ -484,6 +618,9 @@ export default function App() {
             paints, with no in-between frame where both exist at once.
             `key` still forces a full remount on every screen change. */}
         <div key={currentLessonId || 'home'}>{content}</div>
+
+        {/* v1.0.1 — bottom light + drifting dust, lesson/game screens only. */}
+        {currentLessonId && lessonsById.has(currentLessonId) && <GameAtmosphere key={`atmosphere-${currentLessonId}`} />}
 
         <Sidebar
           open={sidebarOpen}

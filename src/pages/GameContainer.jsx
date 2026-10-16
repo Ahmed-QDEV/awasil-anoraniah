@@ -40,7 +40,7 @@ const RTL_LOCKED_GAME_TYPES = new Set(['Equation', 'Ordering', 'Anagram'])
 // Dynamic dispatcher: looks up lesson.gameType in GAME_COMPONENTS and
 // renders it, passing lesson.data straight through. Each game component
 // owns its own internal state/restart — this container only supplies the
-// shared chrome (title, home button, share-by-URL) and forwards the
+// shared chrome (title, back button, share-by-URL) and forwards the
 // onLessonComplete callback (owned by App.jsx — see useCompletedLessons.js
 // for why it's a single shared instance rather than one per page) to
 // whichever game is active, so it fires once when that game's win state
@@ -50,7 +50,7 @@ const RTL_LOCKED_GAME_TYPES = new Set(['Equation', 'Ordering', 'Anagram'])
 // hamburger menu, no dark-mode toggle, no decorative star icon — so the
 // game screen itself stays distraction-free. Those controls are only
 // relevant on the lesson list.
-export default function GameContainer({ lesson, onHome, onLessonComplete, nextLabel, onNext }) {
+export default function GameContainer({ lesson, onBack, onLessonComplete, nextLabel, onNext }) {
   const [toast, setToast] = useState(null)
   const meta = GAME_TYPES[lesson.gameType]
   const GameComponent = GAME_COMPONENTS[lesson.gameType]
@@ -140,7 +140,7 @@ export default function GameContainer({ lesson, onHome, onLessonComplete, nextLa
     // GameTypes out of src/data/lessons.js at load time.
     return (
       <div>
-        <Header title={lesson.lessonName} onHome={onHome} minimal />
+        <Header title={lesson.lessonName} onBack={onBack} minimal />
         <div className="max-w-md mx-auto mt-10 text-center bg-orange-50 dark:bg-orange-950/40 rounded-3xl p-8 flex flex-col items-center gap-3">
           <AlertTriangle className="w-12 h-12 text-orange-400" />
           <p className="text-orange-600 dark:text-orange-300 font-bold">Unsupported game type: {lesson.gameType}</p>
@@ -153,7 +153,7 @@ export default function GameContainer({ lesson, onHome, onLessonComplete, nextLa
     <div>
       <Header
         title={lesson.lessonName}
-        onHome={onHome}
+        onBack={onBack}
         minimal
         right={
           <motion.button

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall, Sun, Moon, Volume2, VolumeX } from 'lucide-react'
+import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALargeSmall, Sun, Moon } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
-import { playClick, isMuted, toggleMuted, subscribeMuted } from '../utils/audioManager.js'
+import { playClick } from '../utils/audioManager.js'
 import Select from './Select.jsx'
 import BackgroundMusicPicker from './BackgroundMusicPicker.jsx'
 import { BubblesIcon, ShapesComboIcon, ArabicLetterMark } from './animatedBackgroundIcons.jsx'
@@ -55,16 +54,6 @@ export default function Sidebar({
 }) {
   const { canInstall, install } = useInstallPrompt()
   const { t, language, setLanguage, languages } = useTranslation()
-  const [muted, setMutedState] = useState(isMuted)
-
-  useEffect(() => subscribeMuted(setMutedState), [])
-
-  function handleToggleMuted() {
-    // Toggle first so a click that's un-muting also gets to hear itself.
-    const wasMuted = muted
-    toggleMuted()
-    if (wasMuted) playClick()
-  }
 
   function handleDragEnd(_, info) {
     if (info.offset.x > CLOSE_DRAG_THRESHOLD || info.velocity.x > CLOSE_VELOCITY_THRESHOLD) {
@@ -222,48 +211,6 @@ export default function Sidebar({
                   </motion.button>
                 </div>
 
-                {/* الصوت (Master Sound) — one switch that governs EVERY
-                    sound the app can make: click/correct/wrong feedback
-                    SFX, lesson intro/success clips, AND (via the
-                    conditional render a bit further down) whether
-                    "أصوات الطبيعة" is even offered at all. It used to
-                    live in the Header; now it lives here with every
-                    other sound/appearance control. Turning this OFF is a
-                    strictly stronger silence than picking "بدون" in
-                    Nature Sounds — it mutes everything, and Nature
-                    Sounds' own options become unreachable while it's off
-                    (see the `{!muted && ...}` guard below) rather than
-                    just visually disabled, so there's no control left on
-                    screen that looks like it should make sound but can't. */}
-                <div className="flex items-center justify-between gap-3 mb-4 bg-gray-50 dark:bg-gray-800/60 rounded-xl px-3.5 py-2.5">
-                  <span className="flex items-center gap-2 font-bold text-sm text-gray-600 dark:text-gray-300">
-                    {muted ? <VolumeX className="w-4 h-4 text-gray-400" /> : <Volume2 className="w-4 h-4 text-candy-purple" />}
-                    {t('soundMaster')}
-                  </span>
-                  <motion.button
-                    whileTap={{ scale: 0.92 }}
-                    onClick={handleToggleMuted}
-                    role="switch"
-                    aria-checked={!muted}
-                    aria-label={t('soundMaster')}
-                    className={`w-14 h-8 rounded-full p-1 flex transition-colors shrink-0 ${
-                      !muted ? 'bg-candy-purple justify-end' : 'bg-gray-300 justify-start'
-                    }`}
-                  >
-                    <motion.span
-                      layout
-                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                      className="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center"
-                    >
-                      {muted ? (
-                        <VolumeX className="w-3.5 h-3.5 text-gray-400" />
-                      ) : (
-                        <Volume2 className="w-3.5 h-3.5 text-candy-purple" />
-                      )}
-                    </motion.span>
-                  </motion.button>
-                </div>
-
                 <div className="grid grid-cols-3 gap-2">
                   {THEME_OPTIONS.map((opt) => (
                     <motion.button
@@ -319,14 +266,9 @@ export default function Sidebar({
                   })}
                 </div>
 
-                {/* أصوات الطبيعة — positioned directly above Font Size.
-                    Always visible regardless of Master Sound's state:
-                    picking a track while muted still saves the choice
-                    (and still shows as selected); it simply won't be
-                    audible until Master Sound is turned back on —
-                    audioManager.js's own `!muted` check in syncBgm()
-                    already prevents it from actually playing meanwhile,
-                    so no extra guard is needed here. */}
+                {/* أصوات الطبيعة — the app's ONLY audio setting (the old
+                    "الصوت" Master Sound switch was removed in v1.0.1).
+                    Positioned directly above Font Size. */}
                 <div className="mt-4">
                   <BackgroundMusicPicker />
                 </div>

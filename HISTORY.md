@@ -17,6 +17,7 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 1.0.1 | 2026-10-16 | Play atmosphere, section backgrounds, completion frames, hierarchical back navigation and simpler audio |
 | 1.0.0 | 2026-10-16 | One-time enforcement of the new default audio settings |
 | 0.7.0 | 2026-10-15 | Header wave, background-audio lifecycle and sidebar adjustments |
 | 0.6.0 | 2026-10-03 | Quick-test fixes, page transitions removed, font and sound settings |
@@ -27,6 +28,19 @@ A chronological record of how the project evolved, version by version. Newest fi
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 1.0.1 — Play atmosphere, section backgrounds, completion frames, hierarchical back navigation and simpler audio
+
+**Date:** 2026-10-16  
+**Source:** `anoraniah_1_0_1.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- Play atmosphere: a glow from the bottom of the screen and drifting dust.
+- Section cards with animated backgrounds of Arabic letters that suit each section, and a unique completion frame per section.
+- Fix for the PWA share-menu icon, and a new icon set (favicon, apple-touch, maskable).
+- Smart suggestion for enabling audio, and removal of the main "sound" switch with migration of the old `app-muted` key.
+- Hierarchical back navigation between screens.
+- First version that includes the media folder: 76 images and the audio files. The two puzzle lessons were removed (74 to 72).
 
 ## Version 1.0.0 — One-time enforcement of the new default audio settings
 
