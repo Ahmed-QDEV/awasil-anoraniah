@@ -17,6 +17,7 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 1.0.0 | 2026-10-16 | One-time enforcement of the new default audio settings |
 | 0.7.0 | 2026-10-15 | Header wave, background-audio lifecycle and sidebar adjustments |
 | 0.6.0 | 2026-10-03 | Quick-test fixes, page transitions removed, font and sound settings |
 | 0.5.0 | 2026-09-27 | Scroll bug fix and a redesigned quick-test flow |
@@ -26,6 +27,16 @@ A chronological record of how the project evolved, version by version. Newest fi
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 1.0.0 — One-time enforcement of the new default audio settings
+
+**Date:** 2026-10-16  
+**Source:** `anoraniah-updated-19.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- A one-time migration forces sound **on** and background sound **off** for users whose stored value looked like a deliberate mute.
+- Afterwards any choice the user makes is respected (flag `audio-defaults-migrated-v1`).
+- Small change: only 3 files (`audioManager.js`, translations and the changelog). This is the last version before 1.0.1.
 
 ## Version 0.7.0 — Header wave, background-audio lifecycle and sidebar adjustments
 

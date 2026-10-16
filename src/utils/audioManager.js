@@ -60,6 +60,31 @@ const FALLBACK_AUDIO_MARGIN_MS = 1500
 // duration for this clip at all (rare, some streamed/odd files).
 const MAX_CUSTOM_AUDIO_WAIT_MS = 15000
 
+// ONE-TIME MIGRATION: earlier builds of this app defaulted Master Sound
+// to OFF for a first-ever visit. Someone who opened the app before this
+// change — and never touched the toggle — has "false" (muted) sitting in
+// their own localStorage, which looks identical to a DELIBERATE choice to
+// stay muted; readStoredMuted()/readStoredBgmChoice() below have no way
+// to tell those apart on their own. This forces every stored value back
+// to the current defaults (Master Sound ON, Background Sound 'off'/None)
+// exactly once, for everyone, before anything else in this file ever
+// reads localStorage — guarded by its own flag so it can never re-fire
+// and silently undo a LATER, genuinely deliberate change back to muted.
+const AUDIO_DEFAULTS_MIGRATION_KEY = 'audio-defaults-migrated-v1'
+function migrateAudioDefaultsOnce() {
+  try {
+    if (localStorage.getItem(AUDIO_DEFAULTS_MIGRATION_KEY)) return // already migrated — respect whatever the player has chosen since
+    localStorage.setItem(MUTE_STORAGE_KEY, 'false')
+    localStorage.setItem(BGM_CHOICE_KEY, BGM_OFF)
+    localStorage.setItem(AUDIO_DEFAULTS_MIGRATION_KEY, '1')
+  } catch {
+    /* Storage unavailable — nothing stored to migrate away from anyway;
+       readStoredMuted()/readStoredBgmChoice()'s own built-in defaults
+       below already match the new defaults for a no-storage visitor. */
+  }
+}
+migrateAudioDefaultsOnce()
+
 function readStoredMuted() {
   try {
     const stored = localStorage.getItem(MUTE_STORAGE_KEY)
