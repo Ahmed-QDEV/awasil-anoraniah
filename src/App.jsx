@@ -10,12 +10,14 @@ import { updateDocumentMeta } from './utils/documentMeta.js'
 import { unlockAudio, setBgmSuspended, setBgmChoice, hasEverEnabledBgm, playClick } from './utils/audioManager.js'
 import { groupLessonsByCategory, getNextAfterLesson } from './utils/lessonOrdering.js'
 import { useAnimatedBackground } from './hooks/useAnimatedBackground.js'
+import { useLowPerformanceMode } from './utils/performanceMonitor.js'
 import { useFontScale } from './hooks/useFontScale.js'
 import LessonList from './pages/LessonList.jsx'
 import GameContainer from './pages/GameContainer.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import Toast from './components/Toast.jsx'
 import InstallSuggestion from './components/InstallSuggestion.jsx'
+import ShareMilestoneModal from './components/ShareMilestoneModal.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
 import GameAtmosphere from './components/GameAtmosphere.jsx'
 
@@ -50,9 +52,46 @@ export default function App() {
   const [soundSuggestionPending, setSoundSuggestionPending] = useState(false)
   const theme = useTheme()
   const { t } = useTranslation()
-  const { completed, markComplete, isComplete } = useCompletedLessons()
+  const { completed, markComplete, isComplete, markPerfect, isPerfect } = useCompletedLessons()
+  const [shareMilestoneOpen, setShareMilestoneOpen] = useState(false)
+
+  // Engagement milestone: once the player has 12 completed lessons
+  // overall (any game type), gently prompt them to share the app with
+  // someone else — exactly once, ever, guarded by its own localStorage
+  // flag so neither completing more lessons nor reloading can re-show it.
+  // `>= 12` rather than `=== 12` on purpose: someone who already had 12+
+  // completed lessons saved from BEFORE this feature shipped should still
+  // see it once, not be silently skipped forever because their count
+  // never lands exactly on 12 again.
+  useEffect(() => {
+    if (completed.size < 12) return
+    try {
+      if (localStorage.getItem('shareMilestoneShown')) return
+      localStorage.setItem('shareMilestoneShown', '1')
+    } catch {
+      /* non-fatal — storage unavailable just means this can't remember
+         not to ask again; still fine to show it this once. */
+    }
+    setShareMilestoneOpen(true)
+  }, [completed.size])
+
+  // A game reports completion via onComplete(meta) — meta is currently
+  // either omitted (a normal win) or { perfect: true } (MemoryMatch's
+  // minimum-possible-moves win, see useMemoryGame.js). Perfect always
+  // implies complete (see useCompletedLessons.markPerfect).
+  function handleLessonComplete(lessonId, meta) {
+    if (meta?.perfect) markPerfect(lessonId)
+    else markComplete(lessonId)
+  }
   const { canInstall, install } = useInstallPrompt()
   const { background, setBackground } = useAnimatedBackground()
+  // Auto-degradation: if the device is visibly struggling to keep up
+  // (see utils/performanceMonitor.js), the particles are the first thing
+  // to go — this ONLY affects what's actually rendered right now, never
+  // the player's own stored preference (`background` itself, and the
+  // picker in Sidebar.jsx, are untouched), so it reverts on its own the
+  // moment performance recovers.
+  const lowPerformance = useLowPerformanceMode()
   const fontScale = useFontScale()
 
   // Swipe-to-open the sidebar from its screen edge, only while it's closed.
@@ -568,7 +607,7 @@ export default function App() {
         <GameContainer
           lesson={lesson}
           onBack={goBack}
-          onLessonComplete={markComplete}
+          onLessonComplete={handleLessonComplete}
           nextLabel={nextLabel}
           onNext={goToNextAfterCurrent}
         />
@@ -585,6 +624,7 @@ export default function App() {
         onSelectLesson={navigateToLesson}
         chromeProps={chromeProps}
         isLessonComplete={isComplete}
+        isLessonPerfect={isPerfect}
       />
     )
   }
@@ -596,7 +636,7 @@ export default function App() {
           described above the BGM effect. It comes back automatically,
           showing whichever variant the player selected, the instant they
           return to the lesson list. */}
-      <AnimatedBackground type={currentLessonId ? 'none' : background} />
+      <AnimatedBackground type={currentLessonId || lowPerformance ? 'none' : background} />
 
       {/* relative z-10: makes the stacking order explicit rather than
           relying on the background layer's z-index alone (see the
@@ -639,6 +679,7 @@ export default function App() {
           onInstall={handleInstallFromSuggestion}
           onDismiss={dismissInstallSuggestion}
         />
+        {shareMilestoneOpen && <ShareMilestoneModal onClose={() => setShareMilestoneOpen(false)} />}
       </div>
     </>
   )

@@ -51,7 +51,7 @@ export default function MemoryMatchGame({ data: pairs, onComplete, secondaryActi
   }, [])
 
   useEffect(() => {
-    if (game.won) onComplete?.()
+    if (game.won) onComplete?.({ perfect: game.isPerfectWin })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.won])
 
@@ -137,10 +137,10 @@ export default function MemoryMatchGame({ data: pairs, onComplete, secondaryActi
             card={card}
             number={i + 1}
             size={cardSize}
-            isFlipped={revealing || game.flipped.includes(card.instanceId)}
+            isFlipped={revealing || game.faceUpIds.has(card.instanceId)}
             isMatched={game.matchedPairIds.has(card.pairId)}
             celebrating={game.celebratingPairIds.has(card.pairId)}
-            isWrong={game.wrongIds.includes(card.instanceId)}
+            isWrong={game.wrongIds.has(card.instanceId)}
             onClick={() => !revealing && game.handleCardClick(card)}
           />
         ))}
@@ -155,6 +155,7 @@ export default function MemoryMatchGame({ data: pairs, onComplete, secondaryActi
           onClose={() => setModalDismissed(true)}
           secondaryAction={secondaryAction}
           accentClass="bg-emerald-500 hover:bg-emerald-600"
+          variant={game.isPerfectWin ? 'perfect' : 'normal'}
         />
       )}
     </motion.div>

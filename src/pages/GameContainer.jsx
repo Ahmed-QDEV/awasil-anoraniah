@@ -192,7 +192,7 @@ export default function GameContainer({ lesson, onBack, onLessonComplete, nextLa
         <GameComponent
           key={lesson.id}
           data={lesson.data}
-          onComplete={() => onLessonComplete?.(lesson.id)}
+          onComplete={(meta) => onLessonComplete?.(lesson.id, meta)}
           secondaryAction={secondaryAction}
         />
       </div>

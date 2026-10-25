@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { PartyPopper, RotateCcw } from 'lucide-react'
+import { PartyPopper, RotateCcw, ArrowLeft } from 'lucide-react'
 import AudioButton from '../components/AudioButton.jsx'
 import { fireConfetti } from '../utils/confettiBurst.js'
 import { shuffle } from '../utils/gameLogic.js'
@@ -12,9 +12,9 @@ import { useTimerSession } from '../hooks/useTimerSession.js'
 import { useIsDarkMode } from '../hooks/useIsDarkMode.js'
 import { cardBg } from '../utils/cardFeedbackColors.js'
 import SmartImage from '../components/SmartImage.jsx'
+import { pickRetryPhrase, pickCompletionPhrase } from '../utils/motivationalPhrases.js'
 
 const QUESTION_DURATION_MS = 10000 // strict 10s once the options are showing
-const PASS_THRESHOLD = 0.7
 // How long the clicked option stays highlighted (green on correct, red on
 // wrong) before advancing — short, not the longer ~1.7s used elsewhere in
 // the app, since a quick-fire test shouldn't stall on every answer.
@@ -77,7 +77,7 @@ function buildChoices(questions, index) {
 //      that point), it simply stays full-screen, waiting for a tap.
 //   A non-audio prompt (image/text) has no button to tap at all, so it
 //   skips straight to "revealed" the instant it appears.
-export default function QuickTestGame({ data: questions, onComplete }) {
+export default function QuickTestGame({ data: questions, onComplete, secondaryAction }) {
   const { t } = useTranslation()
   const { controls, pulse } = useRestartPulse()
   const session = useTimerSession()
@@ -89,6 +89,15 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   const [score, setScore] = useState(0)
   const [timeLeft, setTimeLeft] = useState(QUESTION_DURATION_MS)
   const [finished, setFinished] = useState(false)
+  // Picked once, the instant the quiz ends with LESS than a perfect
+  // score (see goNext() below) — not re-rolled on every re-render while
+  // the results screen stays up.
+  const [retryPhrase, setRetryPhrase] = useState('')
+  // Picked once, the instant the quiz ends WITH a perfect score — mirrors
+  // WinModal's own one-phrase-per-completion behavior for every other
+  // game (this game has its own inline results screen instead of using
+  // WinModal, so it needs its own copy of this).
+  const [completionPhrase, setCompletionPhrase] = useState('')
   // false = the big, full-space "tap to listen" prompt, grid hidden, timer
   // paused. true = shrunk prompt, grid showing, timer running. Flips to
   // true exactly once per question (see revealAndStartTimer).
@@ -166,8 +175,17 @@ export default function QuickTestGame({ data: questions, onComplete }) {
   function goNext(finalScore) {
     if (index + 1 >= questions.length) {
       setFinished(true)
-      if (finalScore / questions.length >= PASS_THRESHOLD) fireConfetti()
-      onComplete?.()
+      const isPerfect = finalScore === questions.length
+      if (isPerfect) {
+        // Completion (saved progress + category checkmark) ONLY happens
+        // on a perfect score — see App.jsx's handleLessonComplete, which
+        // is what onComplete() ultimately reaches.
+        setCompletionPhrase(pickCompletionPhrase())
+        fireConfetti()
+        onComplete?.()
+      } else {
+        setRetryPhrase(pickRetryPhrase())
+      }
     } else {
       const next = index + 1
       setIndex(next)
@@ -260,7 +278,10 @@ export default function QuickTestGame({ data: questions, onComplete }) {
     beginQuestion(questions[0])
   }
 
-  const passed = finished ? score / questions.length >= PASS_THRESHOLD : false
+  // Strict: only a perfect score counts as "passed" now — completion
+  // itself already requires this (see goNext()); this just drives the
+  // end screen's own visuals to match.
+  const passed = finished && score === questions.length
   const progressPct = (timeLeft / QUESTION_DURATION_MS) * 100
 
   // Single persistent wrapper (both the "finished" results screen and the
@@ -279,19 +300,56 @@ export default function QuickTestGame({ data: questions, onComplete }) {
               {t('passed')}
             </span>
           )}
-          <PartyPopper className="w-14 h-14 text-amber-400" />
+          {/* Celebration ring — same rotating/floating dashed circle
+              WinModal.jsx uses behind its own icon, kept visually
+              consistent across every game's celebration moment. */}
+          <div className="relative w-20 h-20">
+            <motion.div
+              aria-hidden="true"
+              animate={{ rotate: 360, y: [0, -5, 0] }}
+              transition={{
+                rotate: { repeat: Infinity, duration: 9, ease: 'linear' },
+                y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' },
+              }}
+              className="absolute inset-0 rounded-full border-4 border-dashed border-teal-300 dark:border-teal-700"
+            />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <PartyPopper className="w-11 h-11 text-amber-400" />
+            </div>
+          </div>
           <p className="text-lg font-extrabold text-gray-800 dark:text-gray-100">
             {t('quickTestResult')}: {score} / {questions.length}
           </p>
-          {!passed && <p className="text-gray-500 dark:text-gray-400 text-sm">{t('tryAgain')}</p>}
-          <motion.button
-            whileTap={TAP_BOUNCE}
-            whileHover={HOVER_BOUNCE}
-            onClick={handleRestart}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-extrabold"
-          >
-            <RotateCcw className="w-4 h-4" /> {t('playAgain')}
-          </motion.button>
+          {passed ? (
+            <p className="text-teal-600 dark:text-teal-300 font-bold">{completionPhrase}</p>
+          ) : (
+            <p className="text-gray-500 dark:text-gray-400 text-sm font-bold">{retryPhrase}</p>
+          )}
+          <div className="flex flex-col gap-2 w-full">
+            <motion.button
+              whileTap={TAP_BOUNCE}
+              whileHover={HOVER_BOUNCE}
+              onClick={handleRestart}
+              className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-extrabold"
+            >
+              <RotateCcw className="w-4 h-4" /> {t('playAgain')}
+            </motion.button>
+            {/* "الدرس التالي" — lets the player move on without being
+                forced to retry for a perfect score first. Same
+                { label, onClick } shape WinModal's secondaryAction uses
+                (see GameContainer.jsx), omitted entirely once there's
+                truly nothing left to advance to. */}
+            {secondaryAction && (
+              <motion.button
+                whileTap={TAP_BOUNCE}
+                whileHover={HOVER_BOUNCE}
+                onClick={secondaryAction.onClick}
+                className="flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-200 font-extrabold"
+              >
+                <ArrowLeft className="w-4 h-4" /> {secondaryAction.label}
+              </motion.button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="max-w-2xl mx-auto p-4 sm:p-6 flex flex-col items-center gap-4">

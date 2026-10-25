@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Menu } from 'lucide-react'
 import { useTranslation } from '../i18n/I18nContext.jsx'
+import { useLowPerformanceMode } from '../utils/performanceMonitor.js'
 
 // Layout note: the header deliberately hardcodes its OWN `dir="ltr"`
 // below, independent of the document's actual direction (which still
@@ -37,6 +38,12 @@ import { useTranslation } from '../i18n/I18nContext.jsx'
 // rather than sitting alone in the header.
 export default function Header({ title, onBack, onOpenMenu, right, minimal = false }) {
   const { t } = useTranslation()
+  // Auto-degradation: the continuously-animating wave is pure decoration
+  // with a real, ongoing rendering cost (two animated SVG layers) — if
+  // the device is visibly struggling (see utils/performanceMonitor.js),
+  // swap it for a plain static line instantly. Reverts on its own the
+  // moment performance recovers.
+  const lowPerformance = useLowPerformanceMode()
 
   return (
     <header
@@ -100,30 +107,36 @@ export default function Header({ title, onBack, onOpenMenu, right, minimal = fal
           index.css's header-wave-* comment for why), and without this
           clip they'd spill out sideways and could force the whole page
           to scroll horizontally. Purely decorative, so `aria-hidden`. */}
-      <div className="absolute bottom-0 inset-x-0 h-3 sm:h-4 overflow-hidden pointer-events-none" aria-hidden="true">
-        <svg
-          className="header-wave-back absolute bottom-0 left-0 w-[200%] h-full"
-          viewBox="0 0 200 20"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0 12 Q 12.5 2 25 12 T 50 12 T 75 12 T 100 12 T 125 12 T 150 12 T 175 12 T 200 12 V20 H0 Z"
-            fill="var(--candy-blue)"
-            opacity="0.45"
-          />
-        </svg>
-        <svg
-          className="header-wave-front absolute bottom-0 left-0 w-[200%] h-full"
-          viewBox="0 0 200 20"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0 15 Q 10 7 20 15 T 40 15 T 60 15 T 80 15 T 100 15 T 120 15 T 140 15 T 160 15 T 180 15 T 200 15 V20 H0 Z"
-            fill="var(--candy-purple)"
-            opacity="0.85"
-          />
-        </svg>
-      </div>
+      {lowPerformance ? (
+        // Performance fallback: the exact flat strip this wave originally
+        // replaced — zero animation cost, same theme-color awareness.
+        <div className="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-l from-candy-pink via-candy-purple to-candy-blue" />
+      ) : (
+        <div className="absolute bottom-0 inset-x-0 h-3 sm:h-4 overflow-hidden pointer-events-none" aria-hidden="true">
+          <svg
+            className="header-wave-back absolute bottom-0 left-0 w-[200%] h-full"
+            viewBox="0 0 200 20"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0 12 Q 12.5 2 25 12 T 50 12 T 75 12 T 100 12 T 125 12 T 150 12 T 175 12 T 200 12 V20 H0 Z"
+              fill="var(--candy-blue)"
+              opacity="0.45"
+            />
+          </svg>
+          <svg
+            className="header-wave-front absolute bottom-0 left-0 w-[200%] h-full"
+            viewBox="0 0 200 20"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0 15 Q 10 7 20 15 T 40 15 T 60 15 T 80 15 T 100 15 T 120 15 T 140 15 T 160 15 T 180 15 T 200 15 V20 H0 Z"
+              fill="var(--candy-purple)"
+              opacity="0.85"
+            />
+          </svg>
+        </div>
+      )}
     </header>
   )
 }

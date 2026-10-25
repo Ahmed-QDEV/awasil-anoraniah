@@ -17,6 +17,7 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 1.0.2 | 2026-10-25 | Merge of the 13-change batch into everything in 1.0.1 |
 | 1.0.1 | 2026-10-16 | Play atmosphere, section backgrounds, completion frames, hierarchical back navigation and simpler audio |
 | 1.0.0 | 2026-10-16 | One-time enforcement of the new default audio settings |
 | 0.7.0 | 2026-10-15 | Header wave, background-audio lifecycle and sidebar adjustments |
@@ -28,6 +29,20 @@ A chronological record of how the project evolved, version by version. Newest fi
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 1.0.2 — Merge of the 13-change batch into everything in 1.0.1
+
+**Date:** 2026-10-25  
+**Source:** `anoraniah_1_0_2_-_Copy.zip`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- Fix in the letters quiz: the letter ح (ḥā) was shown where ه (hā) was intended.
+- "Completed" state in the quick test: progress is saved and a badge appears on the category card.
+- Improvements to the matching game and a celebration ring on the win screen.
+- Performance monitoring (FPS) with automatic easing (`performanceMonitor.js`).
+- Share prompt at the twelfth lesson (`ShareMilestoneModal.jsx`).
+- The lesson "Matching: soft letters 3" was removed (72 to 71).
+- The merge with the other branch happened before this history began; here this version appears as a later commit on top of 1.0.1, with no branches.
 
 ## Version 1.0.1 — Play atmosphere, section backgrounds, completion frames, hierarchical back navigation and simpler audio
 

@@ -24,7 +24,7 @@ const rawLessons = [
     category: 'الحروف الهجائية المفردة',
     gameType: 'MemoryMatch',
     data: [
-      { card1: { content: 'ألف' }, card2: { content: 'ا' } },
+      { card1: { content: 'ألف' }, card2: { content: 'أ' } },
       { card1: { content: 'با' }, card2: { content: 'ب' } },
       { card1: { content: 'تا' }, card2: { content: 'ت' } },
       { card1: { content: 'ثا' }, card2: { content: 'ث' } },
@@ -170,7 +170,7 @@ const rawLessons = [
     gameType: 'FindMatch',
     data: [
       {
-        prompt: { type: 'audio', content: '/media/l2_yathnoon.opus' },
+        prompt: { type: 'audio', content: '/media/l2_yathnoon.mp3' },
         answer: { content: 'يثن' },
         wrongOptions: [{ content: 'بثن' }, { content: 'يسن' }, { content: 'يثم' }],
       },
@@ -190,7 +190,7 @@ const rawLessons = [
         wrongOptions: [{ content: 'ثفذ' }, { content: 'تفد' }, { content: 'تقذ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l2_tha_ta.opus' },
+        prompt: { type: 'audio', content: '/media/l2_tha_ta.mp3' },
         answer: { content: 'ثط' },
         wrongOptions: [{ content: 'سط' }, { content: 'ثض' }, { content: 'تط' }],
       },
@@ -226,7 +226,7 @@ const rawLessons = [
       },
       {
         prompt: { type: 'audio', content: '/media/l3_alif_lam_mim.opus' },
-        answer: { content: 'ٓالٓم' },
+        answer: { content: 'الٓمٓ' },
         wrongOptions: [{ content: 'الٓمٓر' }, { content: 'الٓمٓصٓ' }, { content: 'طسٓمٓ' }],
       },
       {
@@ -242,7 +242,7 @@ const rawLessons = [
       {
         prompt: { type: 'audio', content: '/media/l3_alif_lam_ra.opus' },
         answer: { content: 'الٓر' },
-        wrongOptions: [{ content: 'ٓالٓم' }, { content: 'الٓمٓر' }, { content: 'كٓهيعٓصٓ' }],
+        wrongOptions: [{ content: 'الٓمٓ' }, { content: 'الٓمٓر' }, { content: 'كٓهيعٓصٓ' }],
       },
     ],
   },
@@ -377,16 +377,16 @@ const rawLessons = [
       },
       {
         prompt: { type: 'audio', content: '/media/l4_qt_ha_damma.opus' },
-        answer: { content: 'حُ' },
-        wrongOptions: [{ content: 'حَ' }, { content: 'حِ' }, { content: 'خُ' }],
+        answer: { content: 'هُ' },
+        wrongOptions: [{ content: 'حُ' }, { content: 'هَ' }, { content: 'هِ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l4_qt_dal_fatha.opus' },
+        prompt: { type: 'audio', content: '/media/l4_qt_dal_fatha.mp3' },
         answer: { content: 'دَ' },
         wrongOptions: [{ content: 'دُ' }, { content: 'دِ' }, { content: 'ذَ' }],
       },
       {
-        prompt: { type: 'audio', content: '/media/l4_qt_noon_damma.opus' },
+        prompt: { type: 'audio', content: '/media/l4_qt_noon_damma.mp3' },
         answer: { content: 'نُ' },
         wrongOptions: [{ content: 'نَ' }, { content: 'نِ' }, { content: 'مُ' }],
       },
@@ -421,7 +421,7 @@ const rawLessons = [
     category: 'الحروف المنونة',
     gameType: 'Anagram',
     data: [{ blocks: ['عَ', 'لَ', 'قٍ'], image: '/media/image/11.jpg' }, 
-    { blocks: ['قَ', 'سَ', 'م ٌ ٌ'], image: '/media/image/12.jpg' }, 
+    { blocks: ['قَ', 'سَ', 'م ُ ُ'], image: '/media/image/12.jpg' }, 
     { blocks: ['لُ', 'بَ', 'دًا'], image: '/media/image/13.jpg' }, 
     { blocks: ['شُ', 'عَ', 'بٍ'], image: '/media/image/14.jpg' }],
   },
@@ -489,7 +489,7 @@ const rawLessons = [
     data: [{ blocks: ['طَ', 'بَ', 'قًا'], image: '/media/image/15.jpg' }, 
     { blocks: ['كُ', 'فُ', 'وًا'], image: '/media/image/16.jpg' }, 
     { blocks: ['كَ', 'ذِ', 'بًا'], image: '/media/image/17.jpg' }, 
-    { blocks: ['غَ', 'بَ', 'رَ', 'ة ٌ ٌ'], image: '/media/image/18.jpg' }],
+    { blocks: ['غَ', 'بَ', 'رَ', 'ة ُ ُ'], image: '/media/image/18.jpg' }],
   },
   {
     id: 'l5c-munawwana-fara-2',
@@ -582,8 +582,8 @@ const rawLessons = [
       },
       {
         prompt: { type: 'audio', content: '/media/l5_qt_tha_fathatain.opus' },
-        answer: { content: 'ظًا' },
-        wrongOptions: [{ content: 'ظٌ' }, { content: 'ظٍ' }, { content: 'طًا' }],
+        answer: { content: 'طًا' },
+        wrongOptions: [{ content: 'ظٌ' }, { content: 'طٍ' }, { content: 'ظًا' }],
       },
     ],
   },
@@ -611,8 +611,8 @@ const rawLessons = [
     category: 'الحروف الصغيرة',
     gameType: 'Anagram',
     data: [{ blocks: ['نَٰ', 'زِ', 'عَٰ', 'تِ'], image: '/media/image/19.jpg' }, 
-    { blocks: ['وَٰ', 'حِ', 'دَ', 'ة ٌ ٌ'], image: '/media/image/20.jpg' }, 
-    { blocks: ['فَ', 'جَ', 'عَ', 'لَ', 'هُۥ'], image: '/media/image/21.jpg' }],
+    { blocks: ['وَٰ', 'حِ', 'دَ', 'ة  ُ ُ'], image: '/media/image/20.jpg' }, 
+    { blocks: ['فَ', 'جَ', 'عَ', 'لَ', 'هُ', 'ۥ'], image: '/media/image/21.jpg' }],
   },
   {
     id: 'l6d-sagheera-takween',
@@ -648,8 +648,8 @@ const rawLessons = [
     category: 'الحروف الصغيرة',
     gameType: 'Anagram',
     data: [{ blocks: ['كَٰ', 'ذِ', 'بَ', 'ةٍ'], image: '/media/image/22.jpg' }, 
-    { blocks: ['رِ', 'سَٰ', 'لَٰ', 'تِ', 'هِۦ'], image: '/media/image/23.jpg' }, 
-    { blocks: ['سَ', 'نَ', 'سِ', 'مُ', 'هُۥ'], image: '/media/image/24.jpg' }],
+    { blocks: ['رِ', 'سَٰ', 'لَٰ', 'تِ', 'هِ', 'ۦ'], image: '/media/image/23.jpg' }, 
+    { blocks: ['سَ', 'نَ', 'سِ', 'مُ', 'هُ', 'ۥ'], image: '/media/image/24.jpg' }],
   },
   {
     id: 'l6a-sagheera-match-3',
@@ -751,7 +751,7 @@ const rawLessons = [
     category: 'الحروف المدية',
     gameType: 'Anagram',
     data: [
-      { blocks: ['هَا', 'وِ', 'يَ', 'ة ٌ ٌ'], image: '/media/image/25.jpg' },
+      { blocks: ['هَا', 'وِ', 'يَ', 'ة ُ ُ'], image: '/media/image/25.jpg' },
       { blocks: ['غَا', 'سِ', 'قٍ'], image: '/media/image/26.jpg' },
       { blocks: ['رَا', 'ضِ', 'يَ', 'ةً'], image: '/media/image/27.jpg' },
       { blocks: ['أَ', 'عُو', 'ذُ'], image: '/media/image/28.jpg' },
@@ -793,12 +793,12 @@ const rawLessons = [
     category: 'الحروف المدية',
     gameType: 'Anagram',
     data: [
-      { blocks: ['وُ', 'جُو', 'هٌ'], image: '/media/image/31.jpg' },
+      { blocks: ['وُ', 'جُو', 'ه ُ ُ'], image: '/media/image/31.jpg' },
       { blocks: ['أُو', 'تُوا'], image: '/media/image/32.jpg' },
       { blocks: ['جُو', 'عٍ'], image: '/media/image/33.jpg' },
-      { blocks: ['أَ', 'كِي', 'دُ'], image: '/media/image/34.jpg' },
-      { blocks: ['بَ', 'صِي', 'رًا'], image: '/media/image/35.jpg' },
-      { blocks: ['لَ', 'كَ', 'نُو', 'دٍ'], image: '/media/image/36.jpg' },
+      { blocks: ['أَ', 'كِيـ', 'دُ'], image: '/media/image/34.jpg' },
+      { blocks: ['بَ', 'صِيـ', 'رًا'], image: '/media/image/35.jpg' },
+      { blocks: ['لَ', 'كَ', 'نُو', 'د ُ ُ'], image: '/media/image/36.jpg' },
       { blocks: ['ثُ', 'بُو', 'رًا'], image: '/media/image/37.jpg' },
     ],
   },
@@ -871,7 +871,7 @@ const rawLessons = [
       {
         name: 'حروف اللين',
         items: [
-          { content: 'نَو' }, { content: 'سَيْ' },
+          { content: 'نَوْ' }, { content: 'سَيْ' },
           { content: 'كَيْ' }, { content: 'وَوْ' },
         ],
       },
@@ -884,11 +884,11 @@ const rawLessons = [
     gameType: 'Anagram',
     data: [
       { blocks: ['كَيْ', 'دًا'], image: '/media/image/38.jpg' },
-      { blocks: ['وَيْ', 'ل ٌ ٌ'], image: '/media/image/39.jpg' },
-      { blocks: ['كَيْ', 'فَ'], image: '/media/image/40.jpg' },
-      { blocks: ['لَيْ', 'سَ'], image: '/media/image/41.jpg' },
+      { blocks: ['وَيْـ', 'ل ُ ُ'], image: '/media/image/39.jpg' },
+      { blocks: ['كَيْـ', 'فَ'], image: '/media/image/40.jpg' },
+      { blocks: ['لَيْـ', 'سَ'], image: '/media/image/41.jpg' },
       { blocks: ['سَوْ', 'طَ'], image: '/media/image/42.jpg' },
-      { blocks: ['قَوْ', 'ل ٌ ٌ'], image: '/media/image/43.jpg' },
+      { blocks: ['قَوْ', 'ل ُ ُ'], image: '/media/image/43.jpg' },
       { blocks: ['خَوْ', 'فٍ'], image: '/media/image/44.jpg' },
     ],
   },
@@ -935,27 +935,12 @@ const rawLessons = [
     category: 'حرفا اللين',
     gameType: 'Anagram',
     data: [
-      { blocks: ['لَيْ', 'لَ', 'هُ'], image: '/media/image/45.jpg' },
-      { blocks: ['رُ', 'وَيْ', 'دًا'], image: '/media/image/46.jpg' },
-      { blocks: ['قُ', 'رَيْ', 'شٍ'], image: '/media/image/47.jpg' },
+      { blocks: ['لَيْـ', 'لَ', 'ةُ'], image: '/media/image/45.jpg' },
+      { blocks: ['رُ', 'وَيْـ', 'دًا'], image: '/media/image/46.jpg' },
+      { blocks: ['قُ', 'رَيْـ', 'شٍ'], image: '/media/image/47.jpg' },
       { blocks: ['مَوْ', 'عُو', 'دِ'], image: '/media/image/48.jpg' },
-      { blocks: ['مَيْ', 'مَ', 'نَ', 'ةِ'], image: '/media/image/49.jpg' },
-      { blocks: ['عَيْ', 'نٌ'], image: '/media/image/50.jpg' },
-    ],
-  },
-  {
-    id: 'l8a-layyin-match-3',
-    lessonName: 'التطابق: حرفا اللين ٣',
-    category: 'حرفا اللين',
-    gameType: 'MemoryMatch',
-    data: [
-      { card1: { content: 'كَا' }, card2: { content: 'كَا' } },
-      { card1: { content: 'كَوْ' }, card2: { content: 'كَوْ' } },
-      { card1: { content: 'غُو' }, card2: { content: 'غُو' } },
-      { card1: { content: 'عَوْ' }, card2: { content: 'عَوْ' } },
-      { card1: { content: 'يَا' }, card2: { content: 'يَا' } },
-      { card1: { content: 'يَيْ' }, card2: { content: 'يَيْ' } },
-      { card1: { content: 'رَيْ' }, card2: { content: 'رَيْ' } },
+      { blocks: ['مَيْـ', 'مَ', 'نَ', 'ةِ'], image: '/media/image/49.jpg' },
+      { blocks: ['عَيْـ', 'ن ُ ُ'], image: '/media/image/50.jpg' },
     ],
   },
   {
@@ -986,7 +971,7 @@ const rawLessons = [
     category: 'حرفا اللين',
     gameType: 'Anagram',
     data: [
-      { blocks: ['خَيْ', 'رٌ'], image: '/media/image/51.jpg' },
+      { blocks: ['خَيْـ', 'ر ُ ُ'], image: '/media/image/51.jpg' },
       { blocks: ['يَوْ', 'مٍ'], image: '/media/image/52.jpg' },
       { blocks: ['لَوْ', 'حٍ'], image: '/media/image/53.jpg' },
       { blocks: ['سَوْ', 'فَ'], image: '/media/image/54.jpg' },
@@ -1033,8 +1018,8 @@ const rawLessons = [
       },
       {
         prompt: { type: 'audio', content: '/media/l8_qt_dhal_fatha_waw_sakin.opus' },
-        answer: { content: 'ذَوْ' },
-        wrongOptions: [{ content: 'ذَيْ' }, { content: 'ذُو' }, { content: 'دَوْ' }],
+        answer: { content: 'دَوْ' },
+        wrongOptions: [{ content: 'ذَيْ' }, { content: 'ذُو' }, { content: 'ذَوْ' }],
       },
       {
         prompt: { type: 'audio', content: '/media/l8_qt_fa_fatha_ya_sakin.opus' },
@@ -1083,10 +1068,10 @@ const rawLessons = [
     gameType: 'Anagram',
     data: [
       { blocks: ['شَهْـ', 'رٍ'], image: '/media/image/56.jpg' },
-      { blocks: ['بَ', 'طْ', 'شَ'], image: '/media/image/57.jpg' },
-      { blocks: ['أَشْ', 'تَا', 'تًا'], image: '/media/image/58.jpg' },
-      { blocks: ['فَ', 'صْ', 'لٌ'], image: '/media/image/59.jpg' },
-      { blocks: ['نَعْ', 'بُ', 'دُ'], image: '/media/image/60.jpg' },
+      { blocks: ['بَطْ', 'شَ'], image: '/media/image/57.jpg' },
+      { blocks: ['أَشْـ', 'تَا', 'تًا'], image: '/media/image/58.jpg' },
+      { blocks: ['فَصْ', 'ل ُ ُ'], image: '/media/image/59.jpg' },
+      { blocks: ['نَعْـ', 'بُ', 'دُ'], image: '/media/image/60.jpg' },
     ],
   },
   {
@@ -1123,11 +1108,11 @@ const rawLessons = [
     category: 'الحروف الساكنة',
     gameType: 'Anagram',
     data: [
-      { blocks: ['نَ', 'فْ', 'سٍ'], image: '/media/image/61.jpg' },
-      { blocks: ['ا', 'قْ', 'رَ', 'أْ'], image: '/media/image/62.jpg' },
-      { blocks: ['زَ', 'جْ', 'رَ', 'ةٍ'], image: '/media/image/63.jpg' },
-      { blocks: ['قَ', 'ضْ', 'بٍ'], image: '/media/image/64.jpg' },
-      { blocks: ['مَ', 'حْ', 'فُ', 'و', 'ظٍ'], image: '/media/image/65.jpg' },
+      { blocks: ['نَفْ', 'سٍ'], image: '/media/image/61.jpg' },
+      { blocks: ['إِقْ', 'رَأْ'], image: '/media/image/62.jpg' },
+      { blocks: ['زَجْـ', 'رَ', 'ة ُ ُ'], image: '/media/image/63.jpg' },
+      { blocks: ['قَضْـ', 'بًا'], image: '/media/image/64.jpg' },
+      { blocks: ['مَحْـ', 'فُو', 'ظٍ'], image: '/media/image/65.jpg' },
     ],
   },
   {
@@ -1232,9 +1217,9 @@ const rawLessons = [
     data: [
       { blocks: ['تَ', 'نَفْ', 'فَ', 'سَ'], image: '/media/image/72.jpg' },
       { blocks: ['عَلْ', 'لَ', 'مَ'], image: '/media/image/73.jpg' },
-      { blocks: ['وَ', 'تُ', 'حِبْ', 'بُ', 'و', 'نَ'], image: '/media/image/74.jpg' },
+      { blocks: ['وَ', 'تُ', 'حِبْ', 'بُو', 'نَ'], image: '/media/image/74.jpg' },
       { blocks: ['يَ', 'حُضْ', 'ضُ'], image: '/media/image/75.jpg' },
-      { blocks: ['سُجْ', 'جِ', 'رَ', 'تْ'], image: '/media/image/76.jpg' },
+      { blocks: ['سُجْ', 'جِ', 'رَتْ'], image: '/media/image/76.jpg' },
     ],
   },
   {

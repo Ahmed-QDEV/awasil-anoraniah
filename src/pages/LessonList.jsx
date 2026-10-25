@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { BookOpen, Play, Check, ChevronLeft, ArrowRight } from 'lucide-react'
+import { BookOpen, Play, Check, ChevronLeft, ArrowRight, Sparkles } from 'lucide-react'
 import Header from '../components/Header.jsx'
 import CategoryHeading from '../components/CategoryHeading.jsx'
 import CategoryProgress from '../components/CategoryProgress.jsx'
@@ -19,11 +19,17 @@ import { toArabicDigits } from '../utils/arabicNumerals.js'
 // per design: rows need more breathing room than columns do.
 const GRID_GAP = 'gap-x-4 gap-y-8'
 
-function LessonCard({ lesson, number, index, onSelect, isComplete }) {
+function LessonCard({ lesson, number, index, onSelect, isComplete, isPerfect }) {
   const { t } = useTranslation()
   const meta = GAME_TYPES[lesson.gameType]
   const Icon = meta?.icon || BookOpen
   const done = isComplete?.(lesson.id)
+  // Currently only MemoryMatch can earn this (winning in the minimum
+  // possible number of moves — see useMemoryGame.js). A perfect lesson is
+  // always also "done" (see useCompletedLessons.markPerfect), so this
+  // REPLACES the standard checkmark badge below rather than adding a
+  // second one.
+  const perfect = isPerfect?.(lesson.id)
   // Per-game-type text color (mostly white, but e.g. Anagram's light
   // amber gradient needs dark text) — hardcoding text-white regardless of
   // the card's own background was exactly what made some cards wash out.
@@ -42,16 +48,28 @@ function LessonCard({ lesson, number, index, onSelect, isComplete }) {
         meta?.gradient || 'from-gray-400 to-gray-600'
       } ${textClass} flex flex-col gap-2.5`}
     >
-      {done && (
+      {perfect ? (
         <motion.span
           initial={{ scale: 0, rotate: -30 }}
-          animate={{ scale: 1, rotate: 0 }}
+          animate={{ scale: 1, rotate: [0, -8, 8, 0] }}
           transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-          className="absolute -top-2 -left-2 bg-yellow-400 text-yellow-900 rounded-full p-1.5 shadow-lg border-2 border-white dark:border-gray-900 z-10"
-          title={t('passed')}
+          className="absolute -top-2 -left-2 bg-gradient-to-br from-amber-300 to-amber-500 text-amber-900 rounded-full p-1.5 shadow-lg border-2 border-white dark:border-gray-900 z-10"
+          title={t('perfectScoreBadge')}
         >
-          <Check className="w-4 h-4" strokeWidth={3} />
+          <Sparkles className="w-4 h-4" strokeWidth={3} />
         </motion.span>
+      ) : (
+        done && (
+          <motion.span
+            initial={{ scale: 0, rotate: -30 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+            className="absolute -top-2 -left-2 bg-yellow-400 text-yellow-900 rounded-full p-1.5 shadow-lg border-2 border-white dark:border-gray-900 z-10"
+            title={t('passed')}
+          >
+            <Check className="w-4 h-4" strokeWidth={3} />
+          </motion.span>
+        )
       )}
 
       {/* Icon + title together in one row (no separate top label anymore) */}
@@ -186,6 +204,7 @@ export default function LessonList({
   onSelectLesson,
   chromeProps,
   isLessonComplete,
+  isLessonPerfect,
 }) {
   const { t } = useTranslation()
 
@@ -270,6 +289,7 @@ export default function LessonList({
                     index={i}
                     onSelect={onSelectLesson}
                     isComplete={isLessonComplete}
+                    isPerfect={isLessonPerfect}
                   />
                 ))}
               </div>
