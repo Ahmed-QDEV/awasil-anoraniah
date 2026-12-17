@@ -1,6 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+// Batch 3: the app version is written in ONE place only — package.json.
+// It is injected at build time as __APP_VERSION__ / __BUILD_DATE__ and read
+// through src/utils/version.js, so no other file ever types a version number
+// (scripts/check-release.mjs fails the build if one does).
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
 
 // Serves /media/*.opus with the correct Content-Type in the DEV server.
 // Vite's dev server infers Content-Type from a trimmed internal MIME
@@ -30,6 +37,10 @@ function opusMimeTypePlugin() {
 // Vite config — base: './' makes the built assets use relative paths,
 // which works well on Cloudflare Pages regardless of the project's URL path.
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   plugins: [
     react(),
     opusMimeTypePlugin(),
@@ -84,7 +95,13 @@ export default defineConfig({
       workbox: {
         // Precache the built app shell; media files in public/media are
         // fetched normally (not precached) since lesson content varies.
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,webp}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,webp,ttf,woff,woff2}'],
+        // Batch 3: stated explicitly (it matches the plugin's default) so that
+        // offline navigation to any page can never silently lose its fallback;
+        // check-release.mjs fails the build if this line is removed. ttf/woff/
+        // woff2 are added to the precache NOW so the local fonts that will be
+        // supplied later work offline without touching this file again.
+        navigateFallback: 'index.html',
       },
     }),
   ],

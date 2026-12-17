@@ -17,6 +17,7 @@ A chronological record of how the project evolved, version by version. Newest fi
 
 | Version | Date | Title |
 |---|---|---|
+| 1.0.3 | 2026-12-17 | Release documentation, build guard and preparation for public release |
 | 1.0.2 | 2026-10-25 | Merge of the 13-change batch into everything in 1.0.1 |
 | 1.0.1 | 2026-10-16 | Play atmosphere, section backgrounds, completion frames, hierarchical back navigation and simpler audio |
 | 1.0.0 | 2026-10-16 | One-time enforcement of the new default audio settings |
@@ -29,6 +30,18 @@ A chronological record of how the project evolved, version by version. Newest fi
 | 0.1.0 | 2026-09-07 | First version: the Noorani Qaida games platform (76 lessons) |
 
 ---
+
+## Version 1.0.3 — Release documentation, build guard and preparation for public release
+
+**Date:** 2026-12-17  
+**Source:** `(produced in this conversation)`  
+**Basis of description:** Taken from the changelog shipped with the version itself
+
+- A single place for the version in `package.json`, injected at build time and shown in the sidebar.
+- New `scripts/check-release.mjs` stops the build when the version, changelog or README disagree, when a version number is typed by hand, when offline support is broken, when translation keys differ, or when a phone number is written in the code.
+- Standing working rules and a release checklist in `README.md`, and the lesson count corrected to 71.
+- The support WhatsApp number is no longer in the code: it is read from `VITE_WHATSAPP_NUMBER` (see `.env.example`) and the button is hidden when it is empty.
+- `.gitignore` excludes audio files and `.env`. No change to lessons or games.
 
 ## Version 1.0.2 — Merge of the 13-change batch into everything in 1.0.1
 

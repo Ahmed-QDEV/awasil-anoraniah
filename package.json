@@ -1,12 +1,13 @@
 {
   "name": "memory-card-match",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-lesson-manifest.mjs && vite build",
+    "check": "node scripts/check-release.mjs",
+    "build": "node scripts/check-release.mjs && node scripts/generate-lesson-manifest.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

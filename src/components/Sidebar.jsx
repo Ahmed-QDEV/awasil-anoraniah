@@ -3,6 +3,7 @@ import { X, Palette, MessageCircle, Check, Download, Globe, Wand2, Circle, ALarg
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
 import { useTranslation } from '../i18n/I18nContext.jsx'
 import { playClick } from '../utils/audioManager.js'
+import { APP_VERSION } from '../utils/version.js'
 import Select from './Select.jsx'
 import BackgroundMusicPicker from './BackgroundMusicPicker.jsx'
 import { BubblesIcon, ShapesComboIcon, ArabicLetterMark } from './animatedBackgroundIcons.jsx'
@@ -328,7 +329,12 @@ export default function Sidebar({
                   non-interactive text at the very bottom of the drawer,
                   not a button. */}
               <div className="text-center pt-2">
-                <p className="text-xs text-gray-300 dark:text-gray-600 font-bold">{t('appVersionLabel')}</p>
+                {/* Batch 3: the number comes from package.json via APP_VERSION; the
+                    translation holds only the word. dir="ltr" keeps "1.0.3" from
+                    being reordered inside right-to-left text. */}
+                <p className="text-xs text-gray-300 dark:text-gray-600 font-bold">
+                  {t('appVersionLabel')} <span dir="ltr">{APP_VERSION}</span>
+                </p>
                 <p className="text-xs text-gray-300 dark:text-gray-600 font-bold">{t('sponsoredByLabel')}</p>
               </div>
             </div>
